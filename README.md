@@ -1,201 +1,203 @@
-<div align="center">
-<img src="https://global-uploads.webflow.com/62e7004a0f9b3a63b980ac3c/62e70c84dd3aac06fb2ac2b6_topia-logo-blue-2x.png" style="width: 120px; margin-bottom: 20px" alt="Topia logo">
-</div>
+# WordQuest
 
-# SDK App README Template
-
-> This README is a template. When you fork the boilerplate into a new app, **replace this file** with one that describes your app — keep the same section structure so world builders and other developers can find what they need in a predictable place.
-
-## Introduction / Summary
-
-One- or two-sentence description of what this app does and who it's for.
-
-This template is meant to give you a simple starting point to build new features in Topia using our JavaScript SDK. Please reference the [SDK documentation](https://metaversecloud-com.github.io/mc-sdk-js/index.html) for a more detailed breakdown of what the SDK is capable of and how to use it.
+A daily five-letter word game for Topia worlds. Every player gets the same Daily puzzle each day (six guesses, color feedback on each letter), plus two Daily Challenge modes, **Timed** and **One Shot**. Players keep streaks and stats, earn permanent badges, and compare results on leaderboards. WordQuest lives alongside Word Hunt in the Word Games app and is reached from the games menu.
 
 ## Key Features
 
-### Canvas elements & interactions
+### Modes
 
-- **Key Asset:** When clicked, this asset opens the drawer and allows visitors and admins to start interacting with the app.
+- **Daily:** The main puzzle. Six guesses to find the hidden word. The answer is chosen on the server and is never sent to the browser while the game is in progress.
+- **Timed:** Three words solved against the clock. One run per day.
+- **One Shot:** Three different words, one attempt each. One run per day.
+
+Timed and One Shot never share words. Words are chosen per player per day. Leaving a run (after a confirmation screen) or closing the app counts as a forfeit.
 
 ### Drawer content
 
-- How to play instructions
-- Leaderboard
-- Admin features (see below)
+- Mode picker (Daily, Timed, One Shot) with results buttons
+- Stats (games played, win rate, streaks, guess distribution)
+- Badges tab (progress bar, hover/tap a badge to see how to earn it)
+- Challenge leaderboards
 
 ### Admin features
 
-_Does your app have special admin functionality? If so your key features may look something like this:_
+- **Access:** Admins see the gear button in the page header.
+- **Answer list:** Manage the pool of daily answers (`WordQuestAnswerAdmin`).
+- **Reset (dev):** Resets the Daily puzzle. Remove before shipping.
 
-- **Access:** Click on the key asset to open the drawer and then select the Admin tab. Any changes made here only affect this instance of the application and do not impact other instances dropped in this or other worlds.
-- **Theme selection:** Use the dropdown to select a theme.
-- **Reset:** Click the Reset button to clear the active game state and rebuild the game board in its default state.
+## Badges
 
-### Themes description
+26 badges are defined in `server/wordquest/utils/badges/badgeCatalog.ts`. They are stored as Topia inventory items (names must match the ecosystem item names) and granted by `awardBadges` when a game or challenge ends. The Badges tab groups them as below. Seven are planned and not yet awarded.
 
-- **Winter (default):** A snowy theme that drops snowflakes throughout the scene.
-- **Spring:** A garden theme that drops flowers throughout the scene.
+Icon files are named after the badge's group and name (for example `daily-first-win.png`, `timed-speed-demon.png`, `oneshot-iron-will.png`, `across-all-rounder.png`) and are uploaded to Topia in the ecosystem ZIP. Inventory item names must be unique, so the two Podium badges are `Podium (Timed)` and `Podium (One Shot)`.
 
-## Required Assets with Unique Names
+### Daily word (9)
 
-_If your app uses dropped assets on the canvas that are found by unique name, document them here. This helps world builders set up the correct assets for the app to function._
+| Badge        | How to earn it                              | Status      |
+| ------------ | ------------------------------------------- | ----------- |
+| First Win    | Win your first daily word                   | Implemented |
+| Hot Streak   | Win 3 daily words in a row                  | Implemented |
+| Week Warrior | Win 7 daily words in a row                  | Implemented |
+| Month Master | Win 30 daily words in a row                 | Implemented |
+| Hole in One  | Solve the daily word in 1 guess.            | Implemented |
+| Quick Draw   | Solve the daily word in 3 guesses or fewer  | Implemented |
+| Close Call   | Win on your 6th and final guess             | Implemented |
+| Regular      | Play 10 daily words                         | Implemented |
+| Century      | Win 100 daily words                         | Implemented |
 
-| Unique Name Pattern | Description                                             |
-| ------------------- | ------------------------------------------------------- |
-| `AppName_keyAsset`  | Key asset that opens the app drawer                     |
-| `AppName_item_{id}` | Dynamically created assets (created/deleted by the app) |
+### Timed (7)
 
-> **Note:** Assets with fixed unique names (e.g., `AppName_keyAsset`) must be placed in the world manually by an admin. Assets with dynamic patterns (e.g., `AppName_item_{timestamp}`) are created and managed by the app at runtime.
+| Badge          | How to earn it                                  | Status      |
+| -------------- | ----------------------------------------------- | ----------- |
+| First Tick     | Solve at least 1 word in a Timed run            | Implemented |
+| Beat the Clock | Solve all 3 words before time runs out          | Implemented |
+| Speed Demon    | Finish all 3 words with 90 seconds or more left | Implemented |
+| Photo Finish   | Finish all 3 words with under 10 seconds left   | Implemented |
+| Efficient      | Solve all 3 words in 9 guesses or fewer         | Implemented |
+| Podium (Timed) | Reach the top 3 on the Timed leaderboard        | Implemented |
+| Time Keeper    | Complete Timed runs on 5 different days         | Implemented |
 
-## Technical Architecture
+### One Shot (7)
 
-### Data Objects
+| Badge             | How to earn it                                        | Status      |
+| ----------------- | ----------------------------------------------------- | ----------- |
+| Opening Shot      | Solve at least 1 word in a One Shot run               | Implemented |
+| Survivor          | Solve all 3 words in a One Shot run                   | Implemented |
+| Sharpshooter      | Solve all 3 words in 10 guesses or fewer              | Implemented |
+| Lucky Strike      | Solve a word on the first guess during a One Shot run | Implemented |
+| Nerves of Steel   | Solve the last word on your 6th guess                 | Implemented |
+| Podium (One Shot) | Reach the top 3 on the One Shot leaderboard           | Implemented |
+| Iron Will         | Complete Timed runs on 5 different days               | Implemented |
 
-_Data objects store information about each implementation of the app per world._
+### Across modes (3)
 
-#### Visitor / User
+| Badge          | How to earn it                        | Status      |
+| -------------- | ------------------------------------- | ----------- |
+| All-Rounder    | Win a game in each of the three modes | Implemented |
+| Triple Threat  | Play all three modes on the same day  | Implemented |
+| Daily Devotion | Play any mode 7 days in a row         | Implemented |
 
-The data object attached to the visitor stores information related specifically to the visitor (e.g., progress). For tracking across multiple world instances, use `${urlSlug}_${sceneDropId}` as a unique key. Example data:
+## Future Versions
 
-```ts
-{
-  [`${urlSlug}_${sceneDropId}`]: {
-    currentStreak: number,
-    lastCollectedDate: string,
-    longestStreak: number,
-    totalCollected: number,
-  }
-}
+Planned improvements:
+
+- **Spanish word bank:** a Spanish version of the game for ESL students, kids expanding their vocabulary, and Spanish teachers (details below).
+- **Dev reset buttons for every mode:** admin-only buttons to clear today's Timed and One Shot runs (and any future alternative modes), so developers can test each mode repeatedly without waiting for the next day. Stats, badges, and leaderboard entries would not be touched.
+
+### Spanish Word Bank
+
+WordQuest is English-only today. A Spanish version is planned for two groups of players:
+
+- **ESL students and kids expanding their vocabulary:** play in Spanish, or in English with a Spanish hint, to build vocabulary in a low-pressure daily routine.
+- **Spanish teachers:** use WordQuest as a daily warm-up so students practice Spanish spelling and vocabulary.
+
+Planned approach:
+
+- **Language setting:** a world admin picks English or Spanish in the Admin panel. The setting applies to that instance of the app.
+- **Spanish word bank:** a separate list of valid five-letter Spanish guesses, plus a separate answer pool, next to `words.ts` and `answerPool.ts`. Answers should be everyday, classroom-friendly words.
+- **Accents and letters:** guesses are compared without accent marks (so `CANCIÓN` style words still match), and the keyboard supports `Ñ`.
+- **Separate progress:** Spanish stats, streaks, and leaderboards are kept apart from English so players are not mixed across languages.
+- **Teacher control:** admins can edit the Spanish answer list in the existing answer admin panel, for example to match a vocabulary unit.
+
+## Project Structure
+
 ```
+server/
+  routes.ts                         All routes (WordQuest + shared)
+  wordquest/
+    utils/
+      evaluateGuess.ts              Marks letters correct / present / absent
+      pickDailyWord.ts              Same word for the same date
+      words.ts                      Word bank (valid guesses)
+      answerPool.ts                 Pool of possible daily answers
+      analytics.ts                  Analytics events (modeEvents, badgeEvents, trackAnalytics)
+      awardBadges.ts                Grants badges and fires badge analytics
+      badges/
+        badgeCatalog.ts             Badge names, descriptions, and award rules
+      challenge/
+        challenge.ts                Challenge runs, word picking per mode, views
+        settleRun.ts                Ends expired / abandoned runs, records results, awards badges
+    (controllers)                   handleSubmitGuess, handleChallenge, getWordQuestGameState
+  utils/
+    inventoryCache.ts               6-hour in-memory cache of inventory items
+    getBadges.ts                    Loads badge definitions from inventory
+  tests/wordquest/
+    wordquest.test.ts               Route and utility tests
 
-#### Key Asset
+shared/types/
+  WordQuestTypes.ts                 WordQuestGameState, ChallengeRun, ChallengeStatus
 
-The data object attached to the dropped key asset stores information related to this specific instance of the app and is deleted if the key asset is removed from the world. Example data:
-
-```ts
-{
-  isResetInProgress: boolean;
-  lastInteractionDate: string;
-  lastPlayerTurn: string;
-  playerCount: number;
-  resetCount: number;
-  turnCount: number;
-}
-```
-
-#### World
-
-The data object attached to the world stores information for every instance of the app in a given world, keyed by `keyAssetId` or `sceneDropId`. It persists even if a specific instance is removed. Keep World data minimal to avoid hitting size limits. Example data:
-
-```ts
-{
-  [sceneDropId]: {
-    keyAssetId: string;
-    themeId: string;
-  }
-}
+client/src/
+  pages/wordquest/
+    WordQuestHome.tsx               Game screen (mode picker, daily board, challenges, stats)
+  components/wordquest/
+    WordQuestBoard.tsx              Guess grid
+    WordQuestModes.tsx              Mode picker
+    WordQuestBadges.tsx             Badges tab
+    WordQuestBackButton.tsx         Shared Go back button
+    WordQuestAnswerAdmin.tsx        Admin answer list
+    answerListCache.ts              Client cache for the admin answer list
+    challenge/
+      WordQuestChallenge.tsx        Timed and One Shot runs (intro card, board, confirm dialog)
+      WordQuestModeResults.tsx      Challenge results and leaderboards
+    stats/
+      WordQuestStatsModal.tsx       Stats modal
+  utils/wordquest/
+    WordQuestAPI.ts                 API helpers and error messages
+  styles/wordquest/
+    wordquest.css                   WordQuest styles
 ```
 
 ## API Endpoints
 
-_Document every server route the client (or external systems) can call. Group by feature so it's easy to scan._
-
-| Method | Route             | Description                                                            |
-| ------ | ----------------- | ---------------------------------------------------------------------- |
-| `GET`  | `/visitor`        | Initialize / fetch visitor data (calls `getVisitor` utility)           |
-| `GET`  | `/game-state`     | Return the current per-asset game state from the key asset data object |
-| `POST` | `/game-state`     | Update game state (admin or gameplay actions)                          |
-| `GET`  | `/leaderboard`    | Return the world-scoped leaderboard for this app                       |
-| `POST` | `/leaderboard`    | Submit a score to the leaderboard                                      |
-| `GET`  | `/admin/settings` | Return admin-configurable settings for this asset                      |
-| `POST` | `/admin/settings` | Update admin settings (admin-only)                                     |
-| `POST` | `/admin/reset`    | Reset the game state for this asset (admin-only)                       |
-| `GET`  | `/sse/:assetId`   | Open an SSE stream for real-time updates (if the app uses SSE)         |
-| `POST` | `/webhook`        | Receive webhook callbacks from the Topia platform                      |
-
-> Real-time updates pattern: see `.ai/rules.md` → **REAL-TIME UPDATES (SSE)** and the canonical reference implementation in `topia-sdk-apps/sdk-ring-toss/server/utils/sseManager.ts`.
+| Method | Route                          | Description                                           |
+| ------ | ------------------------------ | ----------------------------------------------------- |
+| `GET`  | `/game-state?game=wordquest`   | Today's Daily state, stats, badges, admin flag        |
+| `POST` | `/wordquest/guess`             | Submit a Daily guess                                  |
+| `POST` | `/wordquest/reset`             | Reset the Daily puzzle (dev/admin)                    |
+| `GET`  | `/wordquest/answers`           | Admin answer list                                     |
+| `GET`  | `/wordquest/leaderboard`       | Daily leaderboard                                     |
+| `POST` | `/wordquest/challenge/start`   | Start a Timed or One Shot run                         |
+| `POST` | `/wordquest/challenge/guess`   | Submit a guess in a challenge                         |
+| `GET`  | `/wordquest/challenge/leaderboard` | Challenge leaderboard                             |
+| `POST` | `/wordquest/challenge/forfeit` | Forfeit a run (leaving or closing the app)            |
 
 ## Analytics
 
-_Document every analytics event this app fires so ops and product can find it. Include what triggers each event and where in the code it lives. If the app also writes to a side channel (Google Sheets, external analytics), note that here too._
+Events fire for each mode (Daily, Timed, One Shot). Each start and completion is counted once per player, mode, and day.
 
-| Event             | Fired when                                     | Where                |
-| ----------------- | ---------------------------------------------- | -------------------- |
-| `starts`          | A visitor opens the drawer for the first time. | `GET /visitor`.      |
-| `gameCompletions` | A game round finishes successfully.            | `POST /game-state`.  |
-| `resets`          | Admin resets the game.                         | `POST /admin/reset`. |
+| Event            | Fired when                                          | Where                                      |
+| ---------------- | --------------------------------------------------- | ------------------------------------------ |
+| `starts`         | A player makes their first guess or starts a run    | `handleSubmitGuess`, `handleStartChallenge`|
+| `completions`    | A game or run finishes                              | `handleSubmitGuess`, `settleRun`           |
+| `wins`           | The player solved it                                | `handleSubmitGuess`, `settleRun`           |
+| `losses`         | The player did not solve it (including forfeits)    | `handleSubmitGuess`, `settleRun`           |
+| `badgesAwarded`  | One or more badges are granted                      | `awardBadges`                              |
 
-If the app writes to Google Sheets (via `GOOGLESHEETS_*` env vars), note which events are appended and to which Sheet range.
+## Data Objects
 
-## Environment Variables
+Visitor data is stored under the per-world key `${urlSlug}-${sceneDropId}`. WordQuest writes to the `wordquest` entry and carries other games' data (such as Word Hunt) over unchanged.
 
-Create a `.env` file in the root directory. See `.env-example` for a template.
-
-| Variable               | Description                                                                        | Required |
-| ---------------------- | ---------------------------------------------------------------------------------- | -------- |
-| `INTERACTIVE_KEY`      | Topia interactive app key                                                          | Yes      |
-| `INTERACTIVE_SECRET`   | Topia interactive app secret                                                       | Yes      |
-| `INSTANCE_DOMAIN`      | Topia API domain (`api.topia.io` for production, `api-stage.topia.io` for staging) | Yes      |
-| `INSTANCE_PROTOCOL`    | `https` for production/staging, `http` only for local                              | Yes      |
-| `NODE_ENV`             | Node environment                                                                   | No       |
-| `PORT`                 | Server port (defaults to `3001`)                                                   | No       |
-| `LEADERBOARD_BASE_URL` | Base URL for the leaderboard service (if applicable)                               | No       |
-| `SKIP_PREFLIGHT_CHECK` | Skip CRA preflight check                                                           | No       |
-
-### Where to find `INTERACTIVE_KEY` and `INTERACTIVE_SECRET`
-
-- [Topia Production Account Dashboard](https://topia.io/t/dashboard/integrations)
-
-## Getting Started
-
-```bash
-# from the app root
-npm install
-cd client && npm install && cd ..
-
-# create a .env at the app root (see Environment Variables above)
-cp .env-example .env
-
-# run the dev server (serves the client and the Express server together)
-npm run dev
+```ts
+{
+  [`${urlSlug}-${sceneDropId}`]: {
+    wordquest: {
+      date: string,
+      targetWord: string,
+      guesses: string[],
+      status: "playing" | "won" | "lost",
+      stats: {
+        gamesPlayed: number,
+        gamesWon: number,
+        currentStreak: number,
+        maxStreak: number,
+        lastWonDate: string | null,
+        guessDistribution: number[],
+      },
+    },
+    wordhunt: { /* owned by Word Hunt, never modified by WordQuest */ },
+  }
+}
 ```
 
-## For Developers
-
-### Built With
-
-#### Client
-
-![React](https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB)
-![Vite](https://img.shields.io/badge/vite-%23646CFF.svg?style=for-the-badge&logo=vite&logoColor=white)
-![TypeScript](https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/tailwindcss-%2338B2AC.svg?style=for-the-badge&logo=tailwind-css&logoColor=white)
-
-#### Server
-
-![Node.js](https://img.shields.io/badge/node.js-%2343853D.svg?style=for-the-badge&logo=node.js&logoColor=white)
-![Express](https://img.shields.io/badge/express-%23000000.svg?style=for-the-badge&logo=express&logoColor=white)
-
-### Styling
-
-This project uses the Topia SDK's CSS classes for consistent styling, layered with Tailwind via CSS cascade layers (`@layer tailwind, sdk;` — SDK wins over Tailwind, unlayered project CSS wins over both). Tailwind preflight is disabled to avoid clobbering SDK defaults.
-
-- Read [`.ai/style-guide.md`](.ai/style-guide.md) for the full SDK class catalog, the cascade-layer setup (`client/src/index.css`, `client/index.html`, `client/tailwind.config.js`), custom CSS conventions, and the component structure pattern.
-- The canonical reference implementation lives in [`topia-sdk-apps/sdk-escape-room/client/src/index.css`](../sdk-escape-room/client/src/index.css).
-
-### Accessibility
-
-Every UI change must meet **WCAG 2.1 AA**.
-
-- Read [`.ai/accessibility.md`](.ai/accessibility.md) for the required patterns: semantic elements, icon-button labeling, form labels, the modal dialog contract, focus management, contrast, motion, and the testing flow.
-
-### SDK fundamentals
-
-If anything about how the SDK _works_ is unclear (Interactive Keys, JWT signing, iframes vs webhooks, session credentials, dropped-asset operations, backend validation), read [`.ai/sdk-fundamentals.md`](.ai/sdk-fundamentals.md).
-
-### Helpful links
-
-- [SDK Developer docs](https://metaversecloud-com.github.io/mc-sdk-js/index.html)
-- View it in action: [Dev](https://topia.io/appname-dev), [Prod](https://topia.io/appname-prod)
-- [Notion One Pager]()
+Challenge runs have a status of `"playing" | "complete" | "failed" | "timeout"`.
