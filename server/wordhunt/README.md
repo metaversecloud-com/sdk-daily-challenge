@@ -96,10 +96,10 @@ Board difficulty rating.
 
 ## Badges
 
-12 badges, pictures in `client/public/badges/<slug>.png` (200x200). Source art, the generator (`badges/art/`) and the readability sheet are in `badges/`.
+14 badges (12 classic + 2 Golden Letter), pictures in `client/public/badges/<slug>.png` (200x200; the two golden ones are placeholder `.svg` files). Source art, the generator (`badges/art/`) and the readability sheet are in `badges/`.
 
 - Lifetime stats are saved with each finished game at `wordhunt.stats` on the visitor data object (games played, total/best score, day streak, found "Topia", found a 7+ letter word). Earned badges are derived from them (`utils/badges.ts`), granted from the ecosystem inventory by badge **name** (`utils/grantBadges.ts`), and announced with a toast.
 - `GET /api/wordhunt/badges` returns the 12 badges with `earned` and `progress`. It also grants any earned badge missing from the player's inventory.
 - "Topia" is added to the dictionary so the word can be found.
-- **CROWN!** (top of the daily leaderboard) is not awarded yet: the leaderboard keeps no previous-day winner. It shows as earned once the badge is in the player's inventory.
-- Ecosystem badge item names must match `BADGES` in `utils/badges.ts`: 7-Day Streak, Amateur Hunter, Novice Hunter, Seasoned Hunter, 5K Scorer, 10K Scorer, 15K Scorer, 20K Scorer, 100K Hoarder, Topia Finder, Big Word Hunter, CROWN!
+- **CROWN!** is awarded when a finished **classic** game's score is at the top of today's classic leaderboard (a tie for first counts). `finishGame` records the score first, then checks the leaderboard (`tryIsDailyLeader`) and sets `stats.wonCrown`, so it is kept once earned even if someone later beats the score. Golden games can't earn it.
+- Ecosystem badge item names must match `BADGES` in `utils/badges.ts`: 7-Day Streak, Amateur Hunter, Novice Hunter, Seasoned Hunter, 5K Scorer, 10K Scorer, 15K Scorer, 20K Scorer, 100K Hoarder, Topia Finder, Big Word Hunter, CROWN!, Gold Rush!, Midas Touch
