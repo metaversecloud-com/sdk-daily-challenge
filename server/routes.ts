@@ -1,6 +1,19 @@
 import express from "express";
-import { handleGetGameState } from "./controllers/index.js";
+import {
+  handleGetGameState,
+  handleSubmitGuess,
+  handleResetGame,
+  handleClearAnswerList,
+  handleSetAnswerList,
+  handleGetAnswerList,
+  handleGetLeaderboard,
+  handleStartChallenge,
+  handleSubmitChallengeGuess,
+  handleGetChallengeLeaderboard,
+  handleForfeitChallenge,
+} from "./controllers/index.js";
 import { getVersion } from "@utils/getVersion.js";
+import wordHuntRouter from "./wordhunt/routes.js";
 
 const router = express.Router();
 const SERVER_START_DATE = new Date();
@@ -23,6 +36,22 @@ router.get("/system/health", (req, res) => {
   });
 });
 
+// Shared: one controller for every challenge (?game=wordhunt | wordquest)
 router.get("/game-state", handleGetGameState);
+
+// Word Hunt
+router.use("/wordhunt", wordHuntRouter);
+
+// WordQuest
+router.post("/wordquest/guess", handleSubmitGuess);
+router.post("/wordquest/reset", handleResetGame); // admin only
+router.get("/wordquest/answers", handleGetAnswerList);
+router.post("/wordquest/answers", handleSetAnswerList);
+router.delete("/wordquest/answers", handleClearAnswerList);
+router.get("/wordquest/leaderboard", handleGetLeaderboard);
+router.post("/wordquest/challenge/start", handleStartChallenge);
+router.post("/wordquest/challenge/guess", handleSubmitChallengeGuess);
+router.get("/wordquest/challenge/leaderboard", handleGetChallengeLeaderboard);
+router.post("/wordquest/challenge/forfeit", handleForfeitChallenge);
 
 export default router;

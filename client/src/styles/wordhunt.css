@@ -1,0 +1,906 @@
+/*
+ * Word Hunt styles. Colors follow the Word Hunt design mock (light-blue page,
+ * cream panels, navy text, yellow selected tiles). Tokens live in tokens.css.
+ */
+
+body:has(.wh-app) {
+  margin: 0;
+  background: var(--wh-bg);
+}
+
+.wh-app {
+  min-height: 100vh;
+  padding: 12px 16px;
+  background: var(--wh-bg);
+  color: var(--wh-navy);
+  font-family: var(--wh-font);
+}
+
+.wh-app h1,
+.wh-app h2,
+.wh-app h3,
+.wh-app p,
+.wh-app li {
+  color: var(--wh-navy);
+  font-family: var(--wh-font);
+}
+
+/* ---------- Panels ---------- */
+
+.wh-panel {
+  background: var(--wh-panel);
+  border-radius: var(--wh-radius-panel);
+  padding: 16px 20px;
+}
+
+.wh-panel--grid {
+  padding: 10px;
+}
+
+/* ---------- Header ---------- */
+
+.wh-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.wh-timer {
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
+.wh-timer--low {
+  color: var(--wh-error);
+}
+
+.wh-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  font-size: 22px;
+  font-weight: 800;
+  margin-bottom: 14px;
+}
+
+.wh-score-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Buttons ---------- */
+
+.rtsdk .wh-btn {
+  height: 44px;
+  max-height: none;
+  border-radius: 12px;
+  border-color: var(--wh-navy);
+  background: var(--wh-navy);
+  color: var(--wh-panel);
+  font-family: var(--wh-font);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.rtsdk .wh-btn:hover {
+  background: var(--wh-navy-hover);
+  border-color: var(--wh-navy-hover);
+}
+
+.rtsdk .wh-btn--outline {
+  background: var(--wh-panel);
+  color: var(--wh-navy);
+  border-width: 2px;
+}
+
+.rtsdk .wh-btn--outline:hover {
+  background: var(--wh-panel-hover);
+  color: var(--wh-navy);
+}
+
+.rtsdk .wh-btn--small {
+  width: auto;
+  min-width: 72px;
+}
+
+.wh-btn:focus-visible,
+.wh-tile:focus-visible .wh-tile-face {
+  outline: 3px solid var(--wh-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Grid ---------- */
+
+.wh-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--wh-grid-size), 1fr);
+  aspect-ratio: 1;
+  /* Shrink the board on short screens so the whole game fits without scrolling.
+     The 220px floor keeps each tile at least 44px (minimum touch target). */
+  width: clamp(220px, calc(100vh - var(--wh-grid-reserved-height)), 360px);
+  max-width: 100%;
+  margin: 0 auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wh-tile {
+  display: block;
+  margin: 0;
+  padding: 8%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wh-tile:focus-visible {
+  outline: none;
+}
+
+.wh-tile:disabled {
+  cursor: default;
+}
+
+.wh-tile-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 3px solid var(--wh-tile-border);
+  border-radius: 8px;
+  background: var(--wh-panel);
+  color: var(--wh-tile-border);
+  font-family: var(--wh-font);
+  font-size: clamp(18px, 6.5vw, 28px);
+  font-weight: 800;
+  line-height: 1;
+  transition: background-color 80ms ease-out;
+}
+
+.wh-tile--selected .wh-tile-face {
+  background: var(--wh-tile-selected);
+}
+
+.wh-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.wh-line polyline {
+  fill: none;
+  stroke: var(--wh-navy);
+  stroke-width: 0.12;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+}
+
+.wh-keyboard-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* ---------- Current word + feedback ---------- */
+
+.wh-word {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  margin-top: 14px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  text-align: center;
+}
+
+.wh-word-text {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  word-break: break-all;
+}
+
+.wh-word-hint {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.wh-feedback {
+  min-height: 24px;
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.wh-app .wh-feedback--success {
+  color: var(--wh-success);
+}
+
+.wh-app .wh-feedback--error {
+  color: var(--wh-error);
+}
+
+/* ---------- Start + results ---------- */
+
+.wh-title {
+  margin: 8px 0 16px;
+  font-size: 32px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.wh-rules {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.wh-rules li {
+  margin-bottom: 6px;
+}
+
+.wh-results-score {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.wh-word-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wh-word-list li {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--wh-divider);
+  font-weight: 700;
+}
+
+.wh-word-list li:last-child {
+  border-bottom: 0;
+}
+
+/* ---------- Word of the Day ---------- */
+
+.wh-wotd {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wh-wotd h2,
+.wh-wotd p {
+  margin: 0;
+}
+
+.wh-wotd .wh-wotd-word {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.wh-wotd-points {
+  flex-shrink: 0;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+
+.wh-wotd-status {
+  font-weight: 700;
+}
+
+.wh-wotd .wh-wotd-status--found {
+  color: var(--wh-success);
+}
+
+.wh-wotd .wh-wotd-definition {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--wh-divider);
+}
+
+.wh-wotd-pos {
+  font-style: italic;
+  font-weight: 700;
+}
+
+/* ---------- Admin tools ---------- */
+
+.wh-admin-bar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.wh-admin-bar .btn-icon {
+  margin-bottom: 8px;
+}
+
+.wh-admin {
+  text-align: left;
+}
+
+.wh-admin h2:focus {
+  outline: none;
+}
+
+.wh-admin-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--wh-divider);
+}
+
+.wh-admin-section h3,
+.wh-admin-section p,
+.wh-admin-confirm p {
+  margin: 0;
+}
+
+.wh-admin .actions {
+  margin-top: 16px;
+}
+
+.wh-admin .wh-admin-status:empty {
+  display: none;
+}
+
+/* ---------- Admin stats ---------- */
+
+.wh-admin-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--wh-divider);
+}
+
+.wh-admin-stats h3:focus {
+  outline: none;
+}
+
+.wh-admin-stats p {
+  margin: 0;
+}
+
+.wh-admin-stats-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wh-admin-stats-header h3 {
+  margin: 0;
+}
+
+.wh-admin-stats-header select {
+  width: auto;
+  margin-left: 4px;
+}
+
+.wh-stats-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.wh-stats-summary-item {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--wh-panel-hover);
+}
+
+.wh-stats-summary-item dt {
+  margin: 0;
+}
+
+.wh-stats-summary-item dd {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--wh-navy);
+}
+
+.wh-stats-table-wrap {
+  max-height: 300px;
+  overflow: auto;
+  border-radius: 12px;
+  border: 1px solid var(--wh-divider);
+}
+
+.wh-stats-table-wrap:focus-visible {
+  outline: 3px solid var(--wh-focus);
+  outline-offset: 2px;
+}
+
+.wh-stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.wh-stats-table th,
+.wh-stats-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--wh-divider);
+  color: var(--wh-navy);
+  text-align: right;
+}
+
+.wh-stats-table th:first-child {
+  text-align: left;
+}
+
+.wh-stats-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--wh-panel);
+}
+
+.wh-stats-table tbody tr:last-child th,
+.wh-stats-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---------- Game modes ---------- */
+
+.wh-mode-picker {
+  display: flex;
+  gap: 8px;
+  padding: 4px;
+  background: var(--wh-panel);
+  border-radius: 16px;
+}
+
+.wh-mode {
+  flex: 1;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--wh-navy);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wh-mode--active {
+  background: var(--wh-navy);
+  color: var(--wh-panel);
+}
+
+.wh-mode:focus-visible {
+  outline: 3px solid var(--wh-focus);
+  outline-offset: 2px;
+}
+
+.wh-mode-done {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---------- Golden Letter mode ---------- */
+
+/* Golden Letter mode uses the same colors as Classic everywhere; golden tiles get a ring and a ★ to stand out. */
+
+/* Room for the golden status bar, so the board still fits without scrolling. */
+.wh-app--golden {
+  --wh-grid-reserved-height: 350px;
+}
+
+/* Same cream tile (and the usual yellow when selected), with a dark-gold ring inside the border and a ★. */
+.wh-tile--golden .wh-tile-face {
+  position: relative;
+  box-shadow: inset 0 0 0 4px var(--wh-golden-ring);
+}
+
+.wh-tile-star {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 45%;
+  line-height: 1;
+}
+
+.wh-golden-intro {
+  text-align: center;
+}
+
+.wh-golden-intro p {
+  margin: 0;
+}
+
+.wh-golden-intro .wh-golden-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  margin: 8px 0 4px;
+  border: 3px solid var(--wh-tile-border);
+  border-radius: 16px;
+  background: var(--wh-panel);
+  box-shadow: inset 0 0 0 5px var(--wh-golden-ring);
+  color: var(--wh-tile-border);
+  font-size: 48px;
+  font-weight: 800;
+}
+
+.wh-goals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.wh-goal {
+  padding: 8px 6px;
+  border-top: 4px solid transparent;
+  border-radius: 12px;
+  background: var(--wh-panel-hover);
+}
+
+.wh-goal dt {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.wh-goal dd {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.wh-goal--bronze {
+  border-top-color: var(--wh-medal-bronze);
+}
+
+.wh-goal--silver {
+  border-top-color: var(--wh-medal-silver);
+}
+
+.wh-goal--gold {
+  border-top-color: var(--wh-medal-gold);
+}
+
+.wh-golden-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+
+.wh-golden-status p {
+  margin: 0;
+}
+
+.wh-medal {
+  border: 3px solid transparent;
+}
+
+.wh-medal h2,
+.wh-medal p {
+  margin: 0;
+}
+
+.wh-medal p {
+  margin-top: 4px;
+}
+
+.wh-medal--bronze {
+  border-color: var(--wh-medal-bronze);
+}
+
+.wh-medal--silver {
+  border-color: var(--wh-medal-silver);
+}
+
+.wh-medal--gold {
+  border-color: var(--wh-medal-gold);
+}
+
+/* ---------- Badges by game mode ---------- */
+
+.wh-badge-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-left: 6px solid var(--wh-navy);
+}
+
+/* Golden Letter badges get a gold edge; the "★" in the heading means this doesn't rely on color alone. */
+.wh-badge-section--golden {
+  border-left-color: var(--wh-golden-ring);
+}
+
+.wh-badge-section-header h2,
+.wh-badge-section-header p {
+  margin: 0;
+}
+
+.wh-badge-section-header p {
+  margin-top: 2px;
+}
+
+.wh-badge-section .wh-badge-heading {
+  margin: 0 0 6px 2px;
+  font-weight: 700;
+}
+
+/* Inside a panel, badge tiles need a slightly different fill to stand out. */
+.wh-badge-section .wh-badge {
+  background: var(--wh-panel-hover);
+}
+
+.wh-badge-mode {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  background: var(--wh-panel-hover);
+}
+
+
+
+/* ---------- Modal ---------- */
+
+.rtsdk .wh-modal {
+  background: var(--wh-panel);
+  border-radius: var(--wh-radius-panel);
+}
+
+/* ---------- Motion ---------- */
+
+.wh-pop {
+  animation: wh-pop 220ms ease-out;
+}
+
+@keyframes wh-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wh-pop {
+    animation: none;
+  }
+
+  .wh-tile-face {
+    transition: none;
+  }
+}
+
+/* ---------- Leaderboard ---------- */
+
+.wh-leaderboard {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.wh-leaderboard th,
+.wh-leaderboard td {
+  padding: 4px 6px;
+  text-align: left;
+}
+
+.wh-leaderboard th:last-child,
+.wh-leaderboard td:last-child {
+  text-align: right;
+}
+
+.wh-leaderboard td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+
+.wh-leaderboard-me {
+  font-weight: 700;
+  background: var(--wh-panel-hover);
+}
+
+/* ---------- Tabs ---------- */
+
+.wh-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 4px;
+  background: var(--wh-panel);
+  border-radius: 16px;
+}
+
+.wh-tab {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--wh-navy);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wh-tab--active {
+  background: var(--wh-navy);
+  color: var(--wh-panel);
+}
+
+.wh-tab:focus-visible,
+.wh-badge:focus-visible {
+  outline: 3px solid var(--wh-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Badges ---------- */
+
+.wh-badge-heading {
+  margin: 0 0 8px 4px;
+}
+
+.wh-badge-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wh-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: var(--wh-panel);
+  color: var(--wh-navy);
+  font: inherit;
+  cursor: pointer;
+}
+
+.wh-badge img {
+  max-width: 100%;
+  height: auto;
+}
+
+.wh-badge--locked img {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.wh-badge--selected {
+  border-color: var(--wh-navy);
+}
+
+.wh-badge-name {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* Requirements tooltip: shown on hover and keyboard focus, closed with Escape (WCAG 1.4.13). */
+.wh-badge-item {
+  position: relative;
+}
+
+.wh-badge-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 10;
+  width: 180px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--wh-navy);
+  color: var(--wh-panel);
+  text-align: center;
+  line-height: 1.3;
+  transform: translateX(-50%);
+  visibility: hidden;
+}
+
+/* Keep the tooltip inside the panel for badges in the outer columns. */
+.wh-badge-item:nth-child(3n + 1) .wh-badge-tip {
+  left: 0;
+  transform: none;
+}
+
+.wh-badge-item:nth-child(3n) .wh-badge-tip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.wh-badge-tip-status {
+  display: block;
+  margin-top: 4px;
+  font-weight: 700;
+}
+
+/* A tooltip closed with Escape stays hidden until the pointer or focus moves to another badge. */
+.wh-badge-item:not(.wh-badge-item--tip-dismissed):hover .wh-badge-tip,
+.wh-badge-item:not(.wh-badge-item--tip-dismissed):has(.wh-badge:focus-visible) .wh-badge-tip {
+  visibility: visible;
+}
+
+.wh-badge-detail h2,
+.wh-badge-detail p {
+  margin: 0;
+}
+
+.wh-badge-detail .wh-badge-status {
+  margin-top: 6px;
+  font-weight: 700;
+}
+
+.wh-new-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wh-new-badges li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.wh-new-badges img {
+  width: 56px;
+  height: 56px;
+}
