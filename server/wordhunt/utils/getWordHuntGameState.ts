@@ -10,7 +10,8 @@ import { getCredentials } from "@utils/index.js";
 import { getDailyBoard } from "./board.js";
 import { finalizeIfExpired, finishGame, getValidWordsForGame, getWordHuntVisitor } from "./gameState.js";
 import { getRevealedWordOfTheDay } from "./wordOfTheDay.js";
-import { getWordHuntBadgeList, grantMissingBadges } from "./getWordHuntBadges.js";
+import { buildBadgeList } from "./badges.js";
+import { getWordHuntBadgeCatalog, grantMissingBadges } from "./getWordHuntBadges.js";
 
 type Credentials = ReturnType<typeof getCredentials>;
 
@@ -47,8 +48,11 @@ export const getWordHuntGameState = async (
     includeInventory: true,
   });
   const ownedNames = Object.keys(visitorInventory || {});
+  // The badges come from the ecosystem inventory. Topia adds ?forceRefreshInventory=true to the iframe URL after new
+  // badge items are uploaded; refreshing here also refreshes the cache finishGame reads below.
+  const catalog = await getWordHuntBadgeCatalog(credentials, query.forceRefreshInventory === "true");
   // Checked against the stats as loaded: badges earned by finishing an expired game below are granted by finishGame.
-  await grantMissingBadges({ credentials, visitor, stats, ownedNames });
+  await grantMissingBadges({ credentials, visitor, stats, ownedNames, catalog });
 
   // One at a time, so each finished game's stats build on the last. finishGame also records the score on today's
   // leaderboard.
@@ -66,13 +70,7 @@ export const getWordHuntGameState = async (
     WORD_HUNT_MODES.map((mode) => [mode, getWordHuntModeState(mode, games[mode], serverTime)]),
   ) as Record<WordHuntMode, WordHuntGameStateResponse>;
 
-  // Topia adds ?forceRefreshInventory=true to the iframe URL after new badge items are uploaded.
-  const badges = await getWordHuntBadgeList({
-    credentials,
-    stats: latestStats,
-    ownedNames,
-    forceRefreshInventory: query.forceRefreshInventory === "true",
-  });
+  const badges = buildBadgeList(latestStats, catalog, ownedNames);
 
   return { serverTime: Date.now(), isAdmin: !!visitor.isAdmin, modes, byMode, badges };
 };

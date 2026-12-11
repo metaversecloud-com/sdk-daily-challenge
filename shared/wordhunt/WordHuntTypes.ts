@@ -180,17 +180,20 @@ export interface WordHuntStats {
   goldenMostWords?: number;
 }
 
-export type WordHuntBadgeCategory = "play" | "score" | "special" | "golden";
-
+/** A Badges tab entry. Everything but `earned` and `progress` comes from the badge's ecosystem inventory item. */
 export interface WordHuntBadge {
+  /** Which award rule the badge uses (`metadata.slug`). */
   slug: string;
-  /** The badge item's image URL from the ecosystem inventory (empty if the item is missing). */
+  /** The badge item's image URL. */
   image: string;
   /** Name of the badge item in the Topia ecosystem inventory. */
   name: string;
+  /** Shown on the Badges tab (`metadata.displayName`, or the name). */
+  displayName: string;
   description: string;
-  category: WordHuntBadgeCategory;
-  /** The game mode whose games earn this badge. */
+  /** Badges tab group (`metadata.category`), e.g. "play", "score", "special", "golden". */
+  category: string;
+  /** The game mode whose games earn this badge (`metadata.mode`). */
   mode: WordHuntMode;
   earned: boolean;
   /** Progress toward the badge, for badges that count something. */

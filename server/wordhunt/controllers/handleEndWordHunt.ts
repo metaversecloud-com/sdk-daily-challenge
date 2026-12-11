@@ -5,7 +5,8 @@ import { getDailyBoard } from "../utils/board.js";
 import { finishGame, getWordHuntVisitor } from "../utils/gameState.js";
 import { getRevealedWordOfTheDay } from "../utils/wordOfTheDay.js";
 import { parseMode, UNKNOWN_MODE_ERROR } from "../utils/mode.js";
-import { getWordHuntBadgeList } from "../utils/getWordHuntBadges.js";
+import { buildBadgeList } from "../utils/badges.js";
+import { getWordHuntBadgeCatalog } from "../utils/getWordHuntBadges.js";
 
 // Ending within this window of the timer running out counts as a timeout rather than quitting early.
 const TIMEOUT_TOLERANCE_MS = 2000;
@@ -37,7 +38,7 @@ export const handleEndWordHunt = async (req: Request, res: Response) => {
       serverTime: Date.now(),
       newBadges,
       // The Badges tab's list with this game counted, so the client doesn't need to reload it
-      badges: await getWordHuntBadgeList({ credentials, stats: latestStats }),
+      badges: buildBadgeList(latestStats, await getWordHuntBadgeCatalog(credentials)),
       wordOfTheDay: getRevealedWordOfTheDay(game),
       mode,
       modes: { ...modes, [mode]: "finished" },

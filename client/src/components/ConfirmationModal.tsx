@@ -1,5 +1,4 @@
 import { KeyboardEvent, useEffect, useId, useRef, useState } from "react";
-import { NoImage } from "../../../../../topia-prototypes/topia-frontend/packages/topia-blocks/src/components/3_molecules/ChannelRow/ChannelRow.stories";
 
 export const ConfirmationModal = ({
   title,

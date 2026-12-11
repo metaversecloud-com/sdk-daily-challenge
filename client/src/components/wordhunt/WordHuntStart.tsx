@@ -53,7 +53,7 @@ export const WordHuntStart = ({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="wh-mode-picker" role="radiogroup" aria-label="Game mode" onKeyDown={handleModeKeyDown}>
         {MODES.map(({ id, label }, index) => (
           <button

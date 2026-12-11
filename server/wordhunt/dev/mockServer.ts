@@ -40,6 +40,7 @@ import {
   LONG_WORD_LENGTH,
   recordFinishedGame,
   recordFinishedGoldenGame,
+  toBadgeCatalog,
 } from "../utils/badges.js";
 import { getBoardDate, getDailyBoard, getDailyWordPoints, getWordFromPath } from "../utils/board.js";
 import {
@@ -52,11 +53,15 @@ import {
 import { isValidWord } from "../utils/dictionary.js";
 import { getGameMode, parseMode, UNKNOWN_MODE_ERROR } from "../utils/mode.js";
 import { getRevealedWordOfTheDay, getWordOfTheDay } from "../utils/wordOfTheDay.js";
+import { MOCK_WORD_HUNT_BADGE_ITEMS } from "./mockBadgeItems.js";
 
 const PORT = Number(process.env.WORDHUNT_MOCK_PORT) || 3000;
 const GAME_DURATION = process.env.WORDHUNT_GAME_SECONDS
   ? Number(process.env.WORDHUNT_GAME_SECONDS) * 1000
   : GAME_DURATION_MS;
+
+// The badges, as if read from the Topia ecosystem inventory.
+const BADGE_CATALOG = toBadgeCatalog(MOCK_WORD_HUNT_BADGE_ITEMS);
 
 // One game per visitor per mode, in memory.
 const games = new Map<string, WordHuntGame>();
@@ -76,7 +81,7 @@ const recordFinish = (visitorId: string, game: WordHuntGame) => {
     after.wonCrown = true;
   }
   allStats.set(visitorId, after);
-  return getNewBadgeNames(before, after);
+  return getNewBadgeNames(before, after, BADGE_CATALOG);
 };
 
 // Today's best score per visitorId, per mode (leaderboard.ts needs the Topia SDK, so the mock keeps its own copy).
@@ -202,7 +207,12 @@ const getPageState = (visitorId: string) => {
       ];
     }),
   );
-  return { isAdmin: IS_ADMIN, modes: getModes(visitorId), byMode, badges: buildBadgeList(allStats.get(visitorId)) };
+  return {
+    isAdmin: IS_ADMIN,
+    modes: getModes(visitorId),
+    byMode,
+    badges: buildBadgeList(allStats.get(visitorId), BADGE_CATALOG),
+  };
 };
 
 const server = http.createServer((req, res) => {
@@ -330,7 +340,7 @@ const server = http.createServer((req, res) => {
           board,
           game,
           newBadges,
-          badges: buildBadgeList(allStats.get(visitorId)),
+          badges: buildBadgeList(allStats.get(visitorId), BADGE_CATALOG),
           wordOfTheDay: getRevealedWordOfTheDay(game),
           mode,
           modes: getModes(visitorId),

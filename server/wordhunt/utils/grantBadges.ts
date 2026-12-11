@@ -1,5 +1,5 @@
 import { VisitorInterface } from "@rtsdk/topia";
-import { getCachedInventoryItems } from "@utils/inventoryCache.js";
+import { getGameBadgeItems } from "@utils/getBadges.js";
 import { Credentials } from "../../types/index.js";
 
 /**
@@ -19,10 +19,10 @@ export const grantBadges = async ({
 }) => {
   if (names.length === 0) return;
   try {
-    const items = await getCachedInventoryItems({ credentials });
+    const items = await getGameBadgeItems(credentials, "wordhunt");
     for (const name of names) {
       try {
-        const item = items.find((candidate) => candidate.name === name && candidate.type === "BADGE");
+        const item = items.find((candidate) => candidate.name === name);
         if (!item) {
           console.warn(`Word Hunt badge "${name}" not found in ecosystem inventory`);
           continue;

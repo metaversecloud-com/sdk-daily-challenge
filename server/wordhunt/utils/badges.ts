@@ -1,125 +1,88 @@
-import { WordHuntBadge, WordHuntBadgeCategory, WordHuntGame, WordHuntStats } from "@shared/wordhunt/WordHuntTypes.js";
+import { WordHuntBadge, WordHuntGame, WordHuntMode, WordHuntStats } from "@shared/wordhunt/WordHuntTypes.js";
 import { isGoldenWord } from "@shared/wordhunt/golden.js";
 
-type BadgeDefinition = {
-  slug: string;
-  /** Must match the badge item name in the Topia ecosystem inventory. */
-  name: string;
-  description: string;
-  category: WordHuntBadgeCategory;
-  /** For badges that count something: how much is needed and how much the player has. */
-  target?: number;
-  current?: (stats: WordHuntStats) => number;
-  isEarned: (stats: WordHuntStats) => boolean;
+/**
+ * How a badge is earned, keyed by the badge item's `metadata.slug`. A counting rule is earned once the count reaches
+ * the item's `metadata.target`; the other rules are earned when a stat flag is set. Everything else about a badge
+ * (name, description, group, mode, order, picture) comes from its ecosystem inventory item.
+ */
+type BadgeRule = { count: (stats: WordHuntStats) => number } | { isEarned: (stats: WordHuntStats) => boolean };
+
+export const BADGE_RULES: Record<string, BadgeRule> = {
+  "streak-7-day": { count: (s) => s.streak.best },
+  "amateur-hunter": { count: (s) => s.gamesPlayed },
+  "novice-hunter": { count: (s) => s.gamesPlayed },
+  "seasoned-hunter": { count: (s) => s.gamesPlayed },
+  "score-5k": { count: (s) => s.bestScore },
+  "score-10k": { count: (s) => s.bestScore },
+  "score-15k": { count: (s) => s.bestScore },
+  "score-20k": { count: (s) => s.bestScore },
+  "score-100k-total": { count: (s) => s.totalScore },
+  "found-topia": { isEarned: (s) => s.foundTopia },
+  "long-word": { isEarned: (s) => s.foundLongWord },
+  // Set by finishGame when the player's score is the highest on today's leaderboard (ties count).
+  "crown": { isEarned: (s) => s.wonCrown },
+  "gold-rush": { count: (s) => s.goldenBestStreak ?? 0 },
+  "midas-touch": { count: (s) => s.goldenMostWords ?? 0 },
 };
 
-const atLeast = (current: (stats: WordHuntStats) => number, target: number) => ({
-  target,
-  current,
-  isEarned: (stats: WordHuntStats) => current(stats) >= target,
-});
+/** A Word Hunt badge item from the ecosystem inventory, with the metadata the game uses. */
+export interface WordHuntBadgeItem {
+  /** Inventory item name: what's granted and what the player's inventory holds. */
+  name: string;
+  displayName: string;
+  slug: string;
+  description: string;
+  category: string;
+  mode: WordHuntMode;
+  /** How much a counting badge needs; null for the other badges. */
+  target: number | null;
+  image: string;
+}
 
-export const BADGES: BadgeDefinition[] = [
-  {
-    slug: "streak-7-day",
-    name: "7-Day Streak",
-    description: "Play Word Hunt 7 days in a row.",
-    category: "play",
-    ...atLeast((s) => s.streak.best, 7),
-  },
-  {
-    slug: "amateur-hunter",
-    name: "Amateur Hunter",
-    description: "Play Word Hunt for the first time.",
-    category: "play",
-    ...atLeast((s) => s.gamesPlayed, 1),
-  },
-  {
-    slug: "novice-hunter",
-    name: "Novice Hunter",
-    description: "Play 5 Word Hunt games.",
-    category: "play",
-    ...atLeast((s) => s.gamesPlayed, 5),
-  },
-  {
-    slug: "seasoned-hunter",
-    name: "Seasoned Hunter",
-    description: "Play 20 Word Hunt games.",
-    category: "play",
-    ...atLeast((s) => s.gamesPlayed, 20),
-  },
-  {
-    slug: "score-5k",
-    name: "5K Scorer",
-    description: "Earn 5,000 points in one game.",
-    category: "score",
-    ...atLeast((s) => s.bestScore, 5000),
-  },
-  {
-    slug: "score-10k",
-    name: "10K Scorer",
-    description: "Earn 10,000 points in one game.",
-    category: "score",
-    ...atLeast((s) => s.bestScore, 10000),
-  },
-  {
-    slug: "score-15k",
-    name: "15K Scorer",
-    description: "Earn 15,000 points in one game.",
-    category: "score",
-    ...atLeast((s) => s.bestScore, 15000),
-  },
-  {
-    slug: "score-20k",
-    name: "20K Scorer",
-    description: "Earn 20,000 points in one game.",
-    category: "score",
-    ...atLeast((s) => s.bestScore, 20000),
-  },
-  {
-    slug: "score-100k-total",
-    name: "100K Hoarder",
-    description: "Earn 100,000 points across all your games.",
-    category: "score",
-    ...atLeast((s) => s.totalScore, 100000),
-  },
-  {
-    slug: "found-topia",
-    name: "Topia Finder",
-    description: 'Find the word "Topia".',
-    category: "special",
-    isEarned: (s) => s.foundTopia,
-  },
-  {
-    slug: "long-word",
-    name: "Big Word Hunter",
-    description: "Find a word with 7 or more letters.",
-    category: "special",
-    isEarned: (s) => s.foundLongWord,
-  },
-  {
-    slug: "crown",
-    name: "CROWN!",
-    description: "Finish a game at the top of the daily leaderboard.",
-    category: "special",
-    // Set by finishGame when the player's score is the highest on today's leaderboard (ties count).
-    isEarned: (s) => s.wonCrown,
-  },
-  {
-    slug: "gold-rush",
-    name: "Gold Rush!",
-    description: "Find 5 words with the golden letter in a row in a Golden Letter game.",
-    category: "golden",
-    ...atLeast((s) => s.goldenBestStreak ?? 0, 5),
-  },
-  {
-    slug: "midas-touch",
-    name: "Midas Touch",
-    description: "Find 10 words with the golden letter in one Golden Letter game.",
-    category: "golden",
-    ...atLeast((s) => s.goldenMostWords ?? 0, 10),
-  },
-];
+/** The inventory item fields read here (a subset of the SDK's InventoryItemInterface). */
+type InventoryBadgeItem = {
+  name?: string | null;
+  description?: string | null;
+  image_path?: string | null;
+  metadata?: object | null;
+};
+
+/**
+ * Turns Word Hunt badge items (already in sortOrder) into the badge catalog. An item without a known `metadata.slug`,
+ * or a counting badge without a numeric `metadata.target`, can't be awarded, so it's left out with a warning.
+ */
+export const toBadgeCatalog = (items: InventoryBadgeItem[]): WordHuntBadgeItem[] =>
+  items.flatMap((item) => {
+    const metadata = (item.metadata ?? {}) as Record<string, unknown>;
+    const slug = typeof metadata.slug === "string" ? metadata.slug : "";
+    const rule = BADGE_RULES[slug];
+    const target = typeof metadata.target === "number" ? metadata.target : null;
+    if (!item.name || !rule || ("count" in rule && target === null)) {
+      console.warn(`Word Hunt badge "${item.name}" has no award rule (metadata.slug "${slug}", target ${target})`);
+      return [];
+    }
+    return [
+      {
+        name: item.name,
+        displayName:
+          typeof metadata.displayName === "string" && metadata.displayName ? metadata.displayName : item.name,
+        slug,
+        description: item.description || "",
+        category: typeof metadata.category === "string" ? metadata.category : "",
+        mode: metadata.mode === "golden" ? "golden" : "classic",
+        target: "count" in rule ? target : null,
+        image: item.image_path || "",
+      },
+    ];
+  });
+
+const isEarned = (badge: WordHuntBadgeItem, stats: WordHuntStats) => {
+  const rule = BADGE_RULES[badge.slug];
+  if (!rule) return false;
+  if ("count" in rule) return badge.target !== null && rule.count(stats) >= badge.target;
+  return rule.isEarned(stats);
+};
 
 export const LONG_WORD_LENGTH = 7;
 export const TOPIA_WORD = "topia";
@@ -183,40 +146,47 @@ export const recordFinishedGoldenGame = (stats: WordHuntStats | undefined, game:
   };
 };
 
-export const getEarnedNames = (stats: WordHuntStats | undefined) =>
-  BADGES.filter((badge) => badge.isEarned({ ...emptyStats(), ...stats })).map((badge) => badge.name);
+/** Names of the catalog badges the stats earn. */
+export const getEarnedNames = (stats: WordHuntStats | undefined, catalog: WordHuntBadgeItem[]) => {
+  const full = { ...emptyStats(), ...stats };
+  return catalog.filter((badge) => isEarned(badge, full)).map((badge) => badge.name);
+};
 
-export const getNewBadgeNames = (before: WordHuntStats | undefined, after: WordHuntStats) => {
-  const had = new Set(getEarnedNames(before));
-  return getEarnedNames(after).filter((name) => !had.has(name));
+export const getNewBadgeNames = (
+  before: WordHuntStats | undefined,
+  after: WordHuntStats,
+  catalog: WordHuntBadgeItem[],
+) => {
+  const had = new Set(getEarnedNames(before, catalog));
+  return getEarnedNames(after, catalog).filter((name) => !had.has(name));
 };
 
 /**
- * The badge list for the Badges tab. A badge counts as earned if the stats say so or it is in the player's inventory.
- * Pictures come from the ecosystem inventory (`icons`, keyed by badge name); a badge missing there has no picture.
+ * The badge list for the Badges tab, in catalog (inventory sortOrder) order. A badge counts as earned if the stats
+ * say so or it is in the player's inventory.
  */
 export const buildBadgeList = (
   stats: WordHuntStats | undefined,
+  catalog: WordHuntBadgeItem[],
   inventoryNames: Iterable<string> = [],
-  icons: Record<string, string> = {},
 ): WordHuntBadge[] => {
   const full = { ...emptyStats(), ...stats };
   const owned = new Set(inventoryNames);
-  return BADGES.map((badge) => {
-    const earned = badge.isEarned(full) || owned.has(badge.name);
+  return catalog.map((badge) => {
+    const rule = BADGE_RULES[badge.slug];
     const progress =
-      badge.target && badge.current
-        ? { current: Math.min(badge.current(full), badge.target), target: badge.target }
+      rule && "count" in rule && badge.target !== null
+        ? { current: Math.min(rule.count(full), badge.target), target: badge.target }
         : null;
     return {
       slug: badge.slug,
-      image: icons[badge.name] ?? "",
+      image: badge.image,
       name: badge.name,
+      displayName: badge.displayName,
       description: badge.description,
       category: badge.category,
-      // Golden badges are earned in Golden Letter games; all the others in Classic games.
-      mode: badge.category === "golden" ? "golden" : "classic",
-      earned,
+      mode: badge.mode,
+      earned: isEarned(badge, full) || owned.has(badge.name),
       progress,
     };
   });

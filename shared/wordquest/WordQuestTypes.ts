@@ -27,7 +27,7 @@ export interface WordQuestGameState {
   visitorInventory?: BadgeData["visitorInventory"];
 }
 
-// Every badge in the ecosystem (catalog order) plus the ones the player owns. Sent on page load and whenever a game
+// Every WordQuest badge in the ecosystem (inventory sortOrder) plus the ones the player owns. Sent on page load and whenever a game
 // or run ends, so the badges tab never needs a separate request.
 export interface BadgeData {
   badges: Record<string, BadgeType>;
@@ -103,9 +103,15 @@ export interface ChallengeLeaderboardRow {
   runs: number;
 }
 
+/** A badge item from the ecosystem inventory. */
 export interface BadgeType {
   id: string;
+  /** Inventory item name: what's granted and what the player's inventory holds. */
   name: string;
+  /** Shown on the Badges tab (`metadata.displayName`, or the name). */
+  displayName: string;
+  /** Badges tab group (`metadata.category`). */
+  category: string;
   icon: string;
   description?: string;
 }

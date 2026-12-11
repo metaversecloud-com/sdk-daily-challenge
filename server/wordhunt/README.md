@@ -25,7 +25,7 @@ Picked on the start screen. Each mode has its own daily board (its own seed), on
   - **Scoring** (`shared/wordhunt/golden.ts`, used by both server and client so instant feedback always matches): a word with the golden letter scores ×2 (once per word). Each golden word in a row adds 0.5×: ×2, ×2.5, ×3, ×3.5, up to ×4. A non-golden word resets the streak; invalid attempts don't. The streak is saved with each word (`game.goldenStreak`).
   - **Goals**: bronze/silver/gold are the points from the board's 8/15/25 easiest words (shortest, then most common), with golden words doubled, rounded to 100 (`getGoals`). Shown on the start screen, during play, and as a medal on the results screen.
   - **Look**: the same colors as Classic on every screen (including Badges); only golden tiles and golden badges get gold accents (`--wh-golden-ring` in `client/src/styles/tokens.css`).
-  - **Golden badges** (in the same Badges tab, under "Golden Letter"): **Gold Rush!** (5 golden words in a row in one game) and **Midas Touch** (10 golden words in one game). Golden games only update two golden bests on the player's stats (`goldenBestStreak`, `goldenMostWords`), so they never count toward the classic badges, games played, scores, or streaks. Like the other badges, they're granted from the Topia ecosystem inventory by name (and shown with that item's picture), so items named exactly `Gold Rush!` and `Midas Touch` must exist there.
+  - **Golden badges** (in the same Badges tab, under "Golden Letter"): **Gold Rush!** (5 golden words in a row in one game) and **Midas Touch** (10 golden words in one game). Golden games only update two golden bests on the player's stats (`goldenBestStreak`, `goldenMostWords`), so they never count toward the classic badges, games played, scores, or streaks. Like the other badges, they're defined by their ecosystem inventory items (slugs `gold-rush` and `midas-touch`, `mode: "golden"`).
   - **Kept separate from classic**: saved under `<urlSlug>-<sceneDropId>.wordhunt.golden`, ranked on `goldenDailyLeaderboard`, and counted in `wordHuntGoldenAnalytics`.
 
 **Analytics count both modes.** Every game records the shared Topia events (`starts`, `completions`, …), so dashboard totals include both modes; golden games also record prefixed copies (`goldenStarts`, `goldenCompletions`, …) plus golden-only ones (`goldenLetterWordsFound`, `golden<Medal>Goals`), so golden can be viewed on its own (classic alone = shared total minus golden). The admin stats view and `GET /admin/analytics` add both modes together by default (`?mode=all`), or show one mode (`?mode=classic|golden`).
@@ -97,10 +97,22 @@ Board difficulty rating.
 
 ## Badges
 
-14 badges (12 classic + 2 Golden Letter). Each must exist as a BADGE item in the ecosystem inventory with exactly the name in `utils/badges.ts`; the Badges tab shows that item's picture (a plain circle if the item is missing).
+14 badges (12 classic + 2 Golden Letter), stored as Topia ecosystem inventory BADGE items with `metadata.game: "wordhunt"` (uploaded in the inventory ZIP). The inventory defines each badge; the code only holds the award rules.
 
-- Lifetime stats are saved with each finished game at `wordhunt.stats` on the visitor data object (games played, total/best score, day streak, found "Topia", found a 7+ letter word). Earned badges are derived from them (`utils/badges.ts`), granted from the ecosystem inventory by badge **name** (`utils/grantBadges.ts`), and announced with a toast.
+| Item field / metadata  | Used for                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `name`                 | What's granted and what the player's inventory holds                                              |
+| `description`, picture | Badges tab                                                                                        |
+| `metadata.slug`        | Which award rule in `BADGE_RULES` (`utils/badges.ts`) the badge uses                              |
+| `metadata.target`      | How much a counting badge needs (games played, best score, total score, day streak, golden bests) |
+| `metadata.mode`        | `classic` or `golden`: which Badges tab section it's in                                           |
+| `metadata.category`    | Group within the section (`play`, `score`, `special`, `golden`)                                   |
+| `metadata.sortOrder`   | Order on the Badges tab                                                                           |
+| `metadata.displayName` | Name shown on the Badges tab (falls back to `name`)                                               |
+
+An item whose `slug` has no rule, or a counting badge without a numeric `target`, is skipped with a warning. Only Word Hunt items are listed or granted, so other games' badges in the same ecosystem never show up here. Slugs: `streak-7-day`, `amateur-hunter`, `novice-hunter`, `seasoned-hunter`, `score-5k`, `score-10k`, `score-15k`, `score-20k`, `score-100k-total`, `found-topia`, `long-word`, `crown`, `gold-rush`, `midas-touch`. The dev mock server uses a copy of the items in `dev/mockBadgeItems.ts`.
+
+- Lifetime stats are saved with each finished game at `wordhunt.stats` on the visitor data object (games played, total/best score, day streak, found "Topia", found a 7+ letter word). Earned badges are derived from them and the inventory items (`utils/badges.ts`), granted by item name (`utils/grantBadges.ts`), and announced with a toast.
 - The badge list (each badge with `earned` and `progress`) comes with the page state (`GET /api/game-state?game=wordhunt` → `badges`), so opening the Badges tab makes no request. Loading it also grants any earned badge missing from the player's inventory. `POST /end` sends the list again with the finished game counted (`utils/getWordHuntBadges.ts`).
 - "Topia" is added to the dictionary so the word can be found.
 - **CROWN!** is awarded when a finished **classic** game's score is at the top of today's classic leaderboard (a tie for first counts). `finishGame` records the score first, then checks the leaderboard (`tryIsDailyLeader`) and sets `stats.wonCrown`, so it is kept once earned even if someone later beats the score. Golden games can't earn it.
-- Ecosystem badge item names must match `BADGES` in `utils/badges.ts`: 7-Day Streak, Amateur Hunter, Novice Hunter, Seasoned Hunter, 5K Scorer, 10K Scorer, 15K Scorer, 20K Scorer, 100K Hoarder, Topia Finder, Big Word Hunter, CROWN!, Gold Rush!, Midas Touch

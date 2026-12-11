@@ -27,9 +27,11 @@ Timed and One Shot never share words. Words are chosen per player per day. Leavi
 
 ## Badges
 
-26 badges are defined in `server/wordquest/utils/badges/badgeCatalog.ts`. They are stored as Topia inventory items (names must match the ecosystem item names) and granted by `grantBadges` when a game or challenge ends. The Badges tab groups them as below. Seven are planned and not yet awarded.
+26 badges are stored as Topia ecosystem inventory BADGE items with `metadata.game: "wordquest"` (uploaded in the inventory ZIP). The inventory is the source of everything the Badges tab shows: each item's display name (`metadata.displayName`), description, picture, group (`metadata.category`: `daily`, `timed`, `oneshot`, `across`), and order (`metadata.sortOrder`). Only WordQuest items are listed or granted, so other games' badges in the same ecosystem never show up here.
 
-Icon files are named after the badge's group and name (for example `daily-first-win.png`, `timed-speed-demon.png`, `oneshot-iron-will.png`, `across-all-rounder.png`) and are uploaded to Topia in the ecosystem ZIP. Inventory item names must be unique, so the two Podium badges are `Podium (Timed)` and `Podium (One Shot)`.
+The award rules live in `server/wordquest/utils/badges/evaluateBadges.ts`, which refers to badges by inventory item name through `badgeCatalog.ts`; those names must match the items exactly. `grantBadges` grants them when a game or challenge ends. Seven are planned and not yet awarded.
+
+Inventory item names must be unique, so the two Podium badges are named `Timed Podium` and `One Shot Podium`; both show as "Podium" (their `displayName`).
 
 ### Daily word (9)
 
@@ -54,20 +56,20 @@ Icon files are named after the badge's group and name (for example `daily-first-
 | Speed Demon    | Finish all 3 words with 90 seconds or more left | Implemented |
 | Photo Finish   | Finish all 3 words with under 10 seconds left   | Implemented |
 | Efficient      | Solve all 3 words in 9 guesses or fewer         | Implemented |
-| Podium (Timed) | Reach the top 3 on the Timed leaderboard        | Implemented |
+| Timed Podium   | Reach the top 3 on the Timed leaderboard        | Implemented |
 | Time Keeper    | Complete Timed runs on 5 different days         | Implemented |
 
 ### One Shot (7)
 
-| Badge             | How to earn it                                        | Status      |
-| ----------------- | ----------------------------------------------------- | ----------- |
-| Opening Shot      | Solve at least 1 word in a One Shot run               | Implemented |
-| Survivor          | Solve all 3 words in a One Shot run                   | Implemented |
-| Sharpshooter      | Solve all 3 words in 10 guesses or fewer              | Implemented |
-| Lucky Strike      | Solve a word on the first guess during a One Shot run | Implemented |
-| Nerves of Steel   | Solve the last word on your 6th guess                 | Implemented |
-| Podium (One Shot) | Reach the top 3 on the One Shot leaderboard           | Implemented |
-| Iron Will         | Complete Timed runs on 5 different days               | Implemented |
+| Badge           | How to earn it                                        | Status      |
+| --------------- | ----------------------------------------------------- | ----------- |
+| Opening Shot    | Solve at least 1 word in a One Shot run               | Implemented |
+| Survivor        | Solve all 3 words in a One Shot run                   | Implemented |
+| Sharpshooter    | Solve all 3 words in 10 guesses or fewer              | Implemented |
+| Lucky Strike    | Solve a word on the first guess during a One Shot run | Implemented |
+| Nerves of Steel | Solve the last word on your 6th guess                 | Implemented |
+| One Shot Podium | Reach the top 3 on the One Shot leaderboard           | Implemented |
+| Iron Will       | Complete Timed runs on 5 different days               | Implemented |
 
 ### Across modes (3)
 

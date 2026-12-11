@@ -4,86 +4,40 @@ import { Badges, BadgeSection } from "@/components/Badges";
 // types
 import type { BadgeType } from "@shared/wordquest/WordQuestTypes";
 
-// Badge names, grouped for display. Must match the ecosystem item names.
-const GROUPS: { id: string; title: string; note: string; names: string[] }[] = [
-  {
-    id: "daily",
-    title: "Daily word badges",
-    note: "Earned by playing the Daily word.",
-    names: [
-      "First Win",
-      "Hot Streak",
-      "Week Warrior",
-      "Month Master",
-      "Hole in One",
-      "Quick Draw",
-      "Close Call",
-      "Regular",
-      "Century",
-    ],
-  },
-  {
-    id: "timed",
-    title: "Timed badges",
-    note: "Earned by playing Timed runs.",
-    names: [
-      "First Tick",
-      "Beat the Clock",
-      "Speed Demon",
-      "Photo Finish",
-      "Efficient",
-      "Podium (Timed)",
-      "Time Keeper",
-    ],
-  },
-  {
-    id: "oneshot",
-    title: "One Shot badges",
-    note: "Earned by playing One Shot runs.",
-    names: [
-      "Opening Shot",
-      "Survivor",
-      "Sharpshooter",
-      "Lucky Strike",
-      "Nerves of Steel",
-      "Podium (One Shot)",
-      "Iron Will",
-    ],
-  },
-  {
-    id: "all",
-    title: "Across modes",
-    note: "Earned by playing every mode.",
-    names: ["All-Rounder", "Triple Threat", "Daily Devotion"],
-  },
+// Section headings for each badge category (the inventory item's metadata.category), in display order.
+const CATEGORY_SECTIONS: { id: string; title: string; note: string }[] = [
+  { id: "daily", title: "Daily word badges", note: "Earned by playing the Daily word." },
+  { id: "timed", title: "Timed badges", note: "Earned by playing Timed runs." },
+  { id: "oneshot", title: "One Shot badges", note: "Earned by playing One Shot runs." },
+  { id: "across", title: "Across modes", note: "Earned by playing every mode." },
 ];
 
 interface Props {
+  /** WordQuest badges from the ecosystem inventory, already in sortOrder. */
   badges?: Record<string, BadgeType>;
   owned?: Record<string, unknown>; // visitorInventory.badges
 }
 
 export const WordQuestBadges = ({ badges, owned }: Props) => {
-  const all = badges ?? {};
+  const all = Object.values(badges ?? {});
 
-  // Anything in the ecosystem that isn't in a group still shows up, under "Other"
-  const grouped = new Set(GROUPS.flatMap((g) => g.names));
-  const other = Object.keys(all).filter((name) => !grouped.has(name));
-  const groups = [...GROUPS, ...(other.length ? [{ id: "other", title: "Other", note: "", names: other }] : [])];
+  // A badge whose category has no section still shows up, under "Other"
+  const knownCategories = new Set(CATEGORY_SECTIONS.map(({ id }) => id));
+  const sectionsWithOther = [...CATEGORY_SECTIONS, { id: "other", title: "Other", note: "" }];
+  const sectionOf = (badge: BadgeType) => (knownCategories.has(badge.category) ? badge.category : "other");
 
-  const sections: BadgeSection[] = groups.map(({ id, title, note, names }) => ({
+  const sections: BadgeSection[] = sectionsWithOther.map(({ id, title, note }) => ({
     id,
     title,
     note: note || undefined,
     groups: [
       {
         id,
-        badges: names
-          .map((name) => all[name])
-          .filter(Boolean)
+        badges: all
+          .filter((badge) => sectionOf(badge) === id)
           .map((badge) => ({
             id: `${id}-${badge.id}`,
-            name: badge.name,
+            name: badge.displayName || badge.name,
             description: badge.description,
             image: badge.icon,
             earned: !!owned?.[badge.name],

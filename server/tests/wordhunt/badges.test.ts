@@ -1,10 +1,20 @@
 import {
-  buildBadgeList,
-  getNewBadgeNames,
+  buildBadgeList as buildBadgeListFrom,
+  getNewBadgeNames as getNewBadgeNamesFrom,
   recordFinishedGame,
   recordFinishedGoldenGame,
+  toBadgeCatalog,
 } from "../../wordhunt/utils/badges.js";
 import { isValidWord } from "../../wordhunt/utils/dictionary.js";
+import { MOCK_WORD_HUNT_BADGE_ITEMS } from "../../wordhunt/dev/mockBadgeItems.js";
+import { WordHuntStats } from "@shared/wordhunt/WordHuntTypes.js";
+
+// The badges as read from the ecosystem inventory.
+const catalog = toBadgeCatalog(MOCK_WORD_HUNT_BADGE_ITEMS);
+const buildBadgeList = (stats: WordHuntStats | undefined, owned: string[] = []) =>
+  buildBadgeListFrom(stats, catalog, owned);
+const getNewBadgeNames = (before: WordHuntStats | undefined, after: WordHuntStats) =>
+  getNewBadgeNamesFrom(before, after, catalog);
 
 const makeGame = (date: string, score = 0, words: string[] = []): any => ({
   gameId: `g-${date}`,
@@ -109,9 +119,53 @@ describe("wordhunt badges", () => {
     expect(golden.map((b) => b.name)).toEqual(["Gold Rush!", "Midas Touch"]);
   });
 
-  test("pictures come from the ecosystem inventory by badge name", () => {
-    const badges = buildBadgeList(undefined, [], { "CROWN!": "https://cdn.example/crown.png" });
-    expect(badges.find((b) => b.slug === "crown")?.image).toBe("https://cdn.example/crown.png");
-    expect(badges.find((b) => b.slug === "score-5k")?.image).toBe("");
+  test("name, display name, description, group, mode, and picture come from the inventory item", () => {
+    const [badge] = buildBadgeListFrom(
+      undefined,
+      toBadgeCatalog([
+        {
+          name: "Crown",
+          description: "Top the board.",
+          image_path: "https://cdn.example/crown.png",
+          metadata: { game: "wordhunt", slug: "crown", category: "special", displayName: "Champion", mode: "classic" },
+        },
+      ]),
+    );
+    expect(badge).toMatchObject({
+      slug: "crown",
+      name: "Crown",
+      displayName: "Champion",
+      description: "Top the board.",
+      category: "special",
+      mode: "classic",
+      image: "https://cdn.example/crown.png",
+    });
+  });
+
+  test("a counting badge's target comes from the inventory item", () => {
+    const items = [{ name: "Regular", metadata: { slug: "novice-hunter", category: "play", target: 2 } }];
+    let stats = recordFinishedGame(undefined, makeGame("2026-01-01"));
+    expect(getNewBadgeNamesFrom(undefined, stats, toBadgeCatalog(items))).toEqual([]);
+    stats = recordFinishedGame(stats, makeGame("2026-01-02"));
+    expect(getNewBadgeNamesFrom(undefined, stats, toBadgeCatalog(items))).toEqual(["Regular"]);
+    expect(buildBadgeListFrom(stats, toBadgeCatalog(items))[0].progress).toEqual({ current: 2, target: 2 });
+  });
+
+  test("items without a known slug, or counting badges without a target, are left out", () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const catalogFromItems = toBadgeCatalog([
+      { name: "Mystery", metadata: { slug: "not-a-rule" } },
+      { name: "No Target", metadata: { slug: "score-5k" } },
+      { name: "Topia Finder", metadata: { slug: "found-topia" } },
+    ]);
+    expect(catalogFromItems.map((b) => b.name)).toEqual(["Topia Finder"]);
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
+
+  test("with no badge items in the inventory there are no badges", () => {
+    const stats = recordFinishedGame(undefined, makeGame("2026-01-01", 100));
+    expect(buildBadgeListFrom(stats, [])).toEqual([]);
+    expect(getNewBadgeNamesFrom(undefined, stats, [])).toEqual([]);
   });
 });

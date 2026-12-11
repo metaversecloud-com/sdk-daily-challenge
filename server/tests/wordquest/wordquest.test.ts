@@ -11,10 +11,27 @@ jest.mock("@utils/index.js", () => ({
   getCredentials: jest.fn((query: any) => ({ ...query, visitorId: Number(query.visitorId) })),
   getVisitor: jest.fn(),
   getDroppedAsset: jest.fn(),
-  getBadges: jest.fn().mockResolvedValue({ "First Win": { id: "b1", name: "First Win", icon: "", description: "" } }),
-  getCachedInventoryItems: jest
+  getBadges: jest.fn().mockResolvedValue({
+    "First Win": {
+      id: "b1",
+      name: "First Win",
+      displayName: "First Win",
+      category: "daily",
+      icon: "",
+      description: "",
+    },
+  }),
+  getGameBadgeItems: jest
     .fn()
-    .mockResolvedValue([{ id: "b1", name: "First Win", type: "BADGE", image_path: "" }]),
+    .mockResolvedValue([
+      {
+        id: "b1",
+        name: "First Win",
+        type: "BADGE",
+        image_path: "",
+        metadata: { game: "wordquest", category: "daily" },
+      },
+    ]),
   getVisitorBadges: jest.requireActual("../../utils/getVisitorBadges.js").getVisitorBadges,
 }));
 

@@ -61,9 +61,6 @@ export const WordHuntAdminStats = ({ onBack }: WordHuntAdminStatsProps) => {
   return (
     <section className="wh-admin-stats" aria-labelledby="wh-admin-stats-title">
       <div className="wh-admin-stats-header">
-        <h3 ref={headingRef} className="h4" id="wh-admin-stats-title" tabIndex={-1}>
-          Word Hunt stats
-        </h3>
         <label className="p3" htmlFor="wh-admin-stats-mode">
           Mode{" "}
           <select

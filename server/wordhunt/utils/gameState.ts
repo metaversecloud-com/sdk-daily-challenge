@@ -16,6 +16,7 @@ import { Visitor } from "@utils/topiaInit.js";
 import { Credentials } from "../../types/index.js";
 import { getGameFinishedAnalytics, recordGameFinished } from "./analytics.js";
 import { getNewBadgeNames, recordFinishedGame, recordFinishedGoldenGame } from "./badges.js";
+import { getWordHuntBadgeCatalog } from "./getWordHuntBadges.js";
 import { grantBadges } from "./grantBadges.js";
 import { getBoardDate, getDailyWordPoints } from "./board.js";
 import { isDailyLeader, tryRecordDailyScore } from "./leaderboard.js";
@@ -306,7 +307,7 @@ export const finishGame = async ({
   // recordDailyScore returns today's scores after recording, so the leader check needs no second read.
   const todaysScores = await tryRecordDailyScore({ credentials, game });
   if (!isGolden && !nextStats.wonCrown && isDailyLeader(game, todaysScores)) nextStats.wonCrown = true;
-  const newBadges = getNewBadgeNames(stats, nextStats);
+  const newBadges = getNewBadgeNames(stats, nextStats, await getWordHuntBadgeCatalog(credentials));
   const analytics = getGameFinishedAnalytics(credentials, game, newBadges);
   await saveGame({ credentials, visitor, game, stats: nextStats, analytics });
   // Recorded in the background; never fails or slows down the request.

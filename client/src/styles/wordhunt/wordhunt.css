@@ -415,6 +415,7 @@
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
+  align-items: center;
 }
 
 .wh-mode--active {

@@ -1,6 +1,6 @@
-// Names must match the BADGE items in the ecosystem inventory exactly
-// (the ZIP you upload to Topia). Pictures come from those inventory items.
-// Inventory item names have to be unique, so the two Podiums are different names.
+// The badges the award rules (evaluateBadges.ts) can grant, by inventory item name. Names must match the WordQuest
+// BADGE items (metadata.game "wordquest") in the ecosystem inventory exactly. Everything shown on the Badges tab
+// (display name, description, group, order, picture) comes from those items.
 export const BADGES = {
   // Daily word
   firstWin: "First Win",
@@ -18,7 +18,7 @@ export const BADGES = {
   speedDemon: "Speed Demon",
   photoFinish: "Photo Finish",
   efficient: "Efficient",
-  timedPodium: "Podium (Timed)",
+  timedPodium: "Timed Podium",
   timeKeeper: "Time Keeper",
   // One Shot
   openingShot: "Opening Shot",
@@ -26,7 +26,7 @@ export const BADGES = {
   sharpshooter: "Sharpshooter",
   luckyStrike: "Lucky Strike",
   nervesOfSteel: "Nerves of Steel",
-  oneShotPodium: "Podium (One Shot)",
+  oneShotPodium: "One Shot Podium",
   ironWill: "Iron Will",
   // Across modes
   allRounder: "All-Rounder",

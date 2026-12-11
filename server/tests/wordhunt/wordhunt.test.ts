@@ -12,8 +12,14 @@ jest.mock("@utils/index.js", () => ({
   errorHandler: jest.fn(({ error, res }: any) => res?.status(500).json({ success: false, error: String(error) })),
   getCredentials: jest.fn((query: any) => ({ ...query, visitorId: Number(query.visitorId) })),
   getVisitor: (...args: any[]) => require("@utils/getVisitor.js").getVisitor(...args),
-  // The ecosystem's badge items (cached on the server), which give each badge its picture.
-  getBadges: jest.fn(async () => ({ "Amateur Hunter": { id: "b1", name: "Amateur Hunter", icon: "amateur.png" } })),
+  // The ecosystem's Word Hunt badge items (cached on the server), which define the badges and give their pictures.
+  getGameBadgeItems: jest.fn(async () =>
+    jest
+      .requireActual("../../wordhunt/dev/mockBadgeItems.js")
+      .MOCK_WORD_HUNT_BADGE_ITEMS.map((item: any) =>
+        item.name === "Amateur Hunter" ? { ...item, image_path: "amateur.png" } : item,
+      ),
+  ),
 }));
 
 // Granting badges needs the Topia ecosystem inventory; which badges are earned is covered by badges.test.ts.
