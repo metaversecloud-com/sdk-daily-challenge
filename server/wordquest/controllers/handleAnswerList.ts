@@ -1,36 +1,22 @@
 import { Request, Response } from "express";
-import { errorHandler, getCredentials, getVisitor } from "@utils/index.js";
-import { getCustomAnswers, getCustomAnswerData, saveCustomAnswers } from "../utils/answerPool.js";
+import { errorHandler, getCredentials } from "@utils/index.js";
+import { requireAdmin } from "@utils/requireAdmin.js";
+import { getCustomAnswerData, saveCustomAnswers } from "../utils/answerPool.js";
 import { parseAnswerCsv } from "../utils/parseAnswerCsv.js";
 import { DEFAULT_ANSWER_LIST, MAX_CUSTOM_ANSWERS } from "../utils/words.js";
 
 const MAX_CSV_CHARS = 50_000;
-
-const requireAdmin = async (credentials: any, res: Response) => {
-  const { visitor } = await getVisitor(credentials, true);
-  if (!visitor.isAdmin) {
-    res.status(403).json({ success: false, error: "Admins only." });
-    return false;
-  }
-  return true;
-};
 
 export const handleGetAnswerList = async (req: Request, res: Response) => {
   try {
     const credentials = getCredentials(req.query);
     if (!(await requireAdmin(credentials, res))) return;
 
-    const { list: customAnswers, fileName } = await getCustomAnswerData(credentials);;
-    
+    const { list: customAnswers, fileName } = await getCustomAnswerData(credentials);
 
     return res.json({
-        success: true,
-        data: { 
-            customAnswers, 
-            fileName, 
-            defaultCount: DEFAULT_ANSWER_LIST.length, 
-            cap: MAX_CUSTOM_ANSWERS
-        },
+      success: true,
+      data: { customAnswers, fileName, defaultCount: DEFAULT_ANSWER_LIST.length, cap: MAX_CUSTOM_ANSWERS },
     });
   } catch (error) {
     return errorHandler({ error, functionName: "handleGetAnswerList", message: "Error getting answer list", req, res });
@@ -69,6 +55,12 @@ export const handleClearAnswerList = async (req: Request, res: Response) => {
     await saveCustomAnswers(credentials, []);
     return res.json({ success: true });
   } catch (error) {
-    return errorHandler({ error, functionName: "handleClearAnswerList", message: "Error clearing answer list", req, res });
+    return errorHandler({
+      error,
+      functionName: "handleClearAnswerList",
+      message: "Error clearing answer list",
+      req,
+      res,
+    });
   }
 };

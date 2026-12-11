@@ -3,7 +3,12 @@ import request from "supertest";
 
 import router from "../../wordhunt/routes.js";
 import { getBoardDate } from "../../wordhunt/utils/board.js";
-import { parseLeaderboard, recordDailyScore, tryIsDailyLeader } from "../../wordhunt/utils/leaderboard.js";
+import {
+  isDailyLeader,
+  parseLeaderboard,
+  recordDailyScore,
+  tryRecordDailyScore,
+} from "../../wordhunt/utils/leaderboard.js";
 
 jest.mock("@utils/index.js", () => ({
   errorHandler: jest.fn(({ error, res }: any) => res?.status(500).json({ success: false, error: String(error) })),
@@ -23,7 +28,7 @@ const credentials = {
   sceneDropId: "s",
   visitorId: 1,
 } as any;
-const makeGame = (score: number, date = today) => ({ score, board: { date } }) as any;
+const makeGame = (score: number, date = today) => ({ score, board: { date } } as any);
 
 const mockAsset = (dailyLeaderboard?: object) => {
   const asset = { dataObject: { dailyLeaderboard }, updateDataObject: jest.fn().mockResolvedValue({}) };
@@ -46,25 +51,18 @@ describe("parseLeaderboard", () => {
   });
 });
 
-describe("tryIsDailyLeader", () => {
-  test("is true for the top score on today's board, including a tie for first", async () => {
-    mockAsset({ date: today, scores: { p1: "Ann|900", p2: "Bob|600" } });
-    expect(await tryIsDailyLeader({ credentials, game: makeGame(900) })).toBe(true);
-
-    mockAsset({ date: today, scores: { p1: "Ann|900", p2: "Bob|900" } });
-    expect(await tryIsDailyLeader({ credentials: { ...credentials, profileId: "p2" }, game: makeGame(900) })).toBe(true);
+describe("isDailyLeader", () => {
+  test("is true for the top score on today's board, including a tie for first", () => {
+    expect(isDailyLeader(makeGame(900), { p1: "Ann|900", p2: "Bob|600" })).toBe(true);
+    expect(isDailyLeader(makeGame(900), { p1: "Ann|900", p2: "Bob|900" })).toBe(true);
   });
 
-  test("is false below the top score, for an earlier day, or for a zero score", async () => {
-    mockAsset({ date: today, scores: { p1: "Ann|600", p2: "Bob|900" } });
-    expect(await tryIsDailyLeader({ credentials, game: makeGame(600) })).toBe(false);
-    expect(await tryIsDailyLeader({ credentials, game: makeGame(1200, "2020-01-01") })).toBe(false);
-    expect(await tryIsDailyLeader({ credentials, game: makeGame(0) })).toBe(false);
-  });
-
-  test("is false instead of throwing when the leaderboard can't be read", async () => {
-    mockGetDroppedAsset.mockRejectedValue(new Error("SDK down"));
-    expect(await tryIsDailyLeader({ credentials, game: makeGame(900) })).toBe(false);
+  test("is false below the top score, for an earlier day, for a zero score, or without scores", () => {
+    const scores = { p1: "Ann|600", p2: "Bob|900" };
+    expect(isDailyLeader(makeGame(600), scores)).toBe(false);
+    expect(isDailyLeader(makeGame(1200, "2020-01-01"), scores)).toBe(false);
+    expect(isDailyLeader(makeGame(0), scores)).toBe(false);
+    expect(isDailyLeader(makeGame(900), null)).toBe(false);
   });
 });
 
@@ -85,6 +83,18 @@ describe("recordDailyScore", () => {
 
     await recordDailyScore({ credentials, game: makeGame(1200) });
     expect(asset.updateDataObject).toHaveBeenCalledWith({ "dailyLeaderboard.scores.p1": "Ann|1200" }, {});
+  });
+
+  test("returns today's scores after recording, so the leader check needs no second read", async () => {
+    mockAsset({ date: today, scores: { p2: "Bob|600" } });
+    mockGetDroppedAsset.mockClear();
+    expect(await recordDailyScore({ credentials, game: makeGame(900) })).toEqual({ p2: "Bob|600", p1: "Ann|900" });
+    expect(mockGetDroppedAsset).toHaveBeenCalledTimes(1);
+  });
+
+  test("tryRecordDailyScore returns null instead of throwing when the leaderboard can't be read", async () => {
+    mockGetDroppedAsset.mockRejectedValue(new Error("SDK down"));
+    expect(await tryRecordDailyScore({ credentials, game: makeGame(900) })).toBeNull();
   });
 
   test("ignores zero scores and games from another day's board", async () => {

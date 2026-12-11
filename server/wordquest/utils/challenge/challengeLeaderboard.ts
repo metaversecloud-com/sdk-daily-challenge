@@ -1,15 +1,18 @@
-import { errorHandler, getCredentials, getDroppedAsset } from "@utils/index.js";
+import { errorHandler, getDroppedAsset } from "@utils/index.js";
 import type { ChallengeLeaderboardRow, ChallengeMode, ChallengeRun } from "@shared/types/WordQuestTypes.js";
+import { Credentials } from "../../../types/index.js";
 import { getChallengeScore } from "./challenge.js";
 import { boardKey, isBetter, LeaderboardEntry, parseEntry, serializeEntry, sortEntries } from "./challengeRanking.js";
 
-type Credentials = ReturnType<typeof getCredentials>;
-
+/**
+ * Keeps the player's best run on the mode's board and counts every attempt. getDroppedAsset makes sure the board map
+ * exists, so writing only this player's entry (a dot-path) is enough.
+ */
 export const recordChallengeResult = async (credentials: Credentials, run: ChallengeRun) => {
   const { profileId, displayName } = credentials;
   const key = boardKey(run.mode);
   const droppedAsset = await getDroppedAsset(credentials);
-  const data = (await droppedAsset.fetchDataObject()) as any;
+  const data = droppedAsset.dataObject as Record<string, any> | undefined;
 
   const score = getChallengeScore(run);
   const result: LeaderboardEntry = {
@@ -20,18 +23,11 @@ export const recordChallengeResult = async (credentials: Credentials, run: Chall
     runs: 1,
   };
 
-  // Keep the player's best run, count every attempt
   const existing = parseEntry(data?.[key]?.[profileId]);
   const best = existing && !isBetter(run.mode, result, existing) ? existing : result;
   const value = serializeEntry({ ...best, displayName, runs: (existing?.runs ?? 0) + 1 });
 
   await droppedAsset.updateDataObject({ [`${key}.${profileId}`]: value }, {});
-
-  // Make sure it stuck. If not, rewrite the whole board under its top-level key.
-  const check = (await droppedAsset.fetchDataObject()) as any;
-  if (check?.[key]?.[profileId] !== value) {
-    await droppedAsset.updateDataObject({ [key]: { ...(check?.[key] ?? {}), [profileId]: value }, }, {});
-  }
 };
 
 // Never lets a leaderboard problem break the game
@@ -53,8 +49,7 @@ export const getChallengeLeaderboard = async (
   limit = 10,
 ): Promise<ChallengeLeaderboardRow[]> => {
   const droppedAsset = await getDroppedAsset(credentials);
-  const data = (await droppedAsset.fetchDataObject()) as any;
-  const board = data?.[boardKey(mode)] ?? {};
+  const board = (droppedAsset.dataObject as Record<string, any> | undefined)?.[boardKey(mode)] ?? {};
 
   const entries = Object.values(board)
     .map(parseEntry)

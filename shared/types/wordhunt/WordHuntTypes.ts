@@ -165,7 +165,7 @@ export type WordHuntBadgeCategory = "play" | "score" | "special" | "golden";
 
 export interface WordHuntBadge {
   slug: string;
-  /** The badge picture's path, e.g. /badges/<slug>.png. */
+  /** The badge item's image URL from the ecosystem inventory (empty if the item is missing). */
   image: string;
   /** Name of the badge item in the Topia ecosystem inventory. */
   name: string;

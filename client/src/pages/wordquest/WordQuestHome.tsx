@@ -4,7 +4,7 @@ import { PageContainer } from "@/components";
 import { GlobalDispatchContext, GlobalStateContext } from "@/context/GlobalContext";
 import { backendAPI, setGameState } from "@/utils";
 import { getWordQuestErrorMessage } from "@/utils/wordquest/WordQuestAPI";
-import { WordQuestGameState } from "@shared/types/WordQuestTypes";
+import { BadgeData, WordQuestGameState } from "@shared/types/WordQuestTypes";
 import { WordQuestBoard } from "@/components/wordquest/WordQuestBoard";
 import { WordQuestStatsModal } from "@/components/wordquest/stats/WordQuestStatsModal";
 import { WordQuestModes, WordQuestMode } from "@/components/wordquest/WordQuestModes";
@@ -76,15 +76,10 @@ export const WordQuestHome = () => {
     return () => clearTimeout(timer);
   }, [error, gameState]);
 
-  // The server grants badges before it answers the last guess, so one refetch picks up new ones
-  const refreshBadges = async () => {
-    try {
-      const response = await backendAPI.get("/game-state", { params: { game: "wordquest" } });
-      const { badges, visitorInventory } = response.data.data;
-      setGameStateLocal((g) => (g ? { ...g, badges, visitorInventory } : g));
-    } catch {
-      /* the badges tab just keeps what it had */
-    }
+  // Shows badges the server sent back after a game or run ended
+  const applyBadges = (badgeData?: BadgeData) => {
+    if (!badgeData) return;
+    setGameStateLocal((g) => (g ? { ...g, ...badgeData } : g));
   };
 
   const handleSubmitGuess = async () => {
@@ -94,15 +89,13 @@ export const WordQuestHome = () => {
     try {
       const response = await backendAPI.post("/wordquest/guess", { guess: currentGuess });
       const next: WordQuestGameState = response.data.data;
-      setGameStateLocal(next);
+      // Merged so isAdmin and the badges list are kept (the guess that ends the game also sends the new badges)
+      setGameStateLocal((g) => (g ? { ...g, ...next } : next));
       setCurrentGuess("");
       setError(null);
       // Open stats automatically when the game just ended
-      if (next.status !== "playing") {
-        setShowStats(true);
-        refreshBadges();
-      }
-    } catch (err: any) {
+      if (next.status !== "playing") setShowStats(true);
+    } catch (err) {
       setError(getWordQuestErrorMessage(err, "Something went wrong."));
     } finally {
       submitting.current = false;
@@ -113,11 +106,12 @@ export const WordQuestHome = () => {
   const handleReset = async () => {
     try {
       const response = await backendAPI.post("/wordquest/reset");
-      setGameStateLocal(response.data.data);
+      // targetWord is dropped: the fresh puzzle hasn't been played yet
+      setGameStateLocal((g) => (g ? { ...g, targetWord: undefined, ...response.data.data } : response.data.data));
       setCurrentGuess("");
       setError(null);
       setShowStats(false);
-    } catch (err: any) {
+    } catch (err) {
       setError(getWordQuestErrorMessage(err, "Reset failed."));
     }
   };
@@ -127,12 +121,12 @@ export const WordQuestHome = () => {
     else setResultsMode(m);
   };
 
-  const backToModes = () => {
+  const backToModes = (badgeData?: BadgeData) => {
     setCurrentGuess("");
     setError(null);
     setShowStats(false);
     setMode(null);
-    refreshBadges();
+    applyBadges(badgeData);
   };
 
   return (
@@ -152,14 +146,10 @@ export const WordQuestHome = () => {
         />
       )}
 
-      {(mode === "timed" || mode === "oneshot") && (
-        <WordQuestChallenge key={mode} mode={mode} onBack={backToModes} />
-      )}
+      {(mode === "timed" || mode === "oneshot") && <WordQuestChallenge key={mode} mode={mode} onBack={backToModes} />}
 
       {gameState && mode === "classic" && (
         <div className="flex flex-col items-center gap-4 w-full">
-         
-
           <div className="wordquest-board-wrap">
             <WordQuestBoard gameState={gameState} currentGuess={currentGuess} />
             <div className="wordquest-message" role="alert">
@@ -199,14 +189,14 @@ export const WordQuestHome = () => {
             </svg>
             Stats
           </button>
-           <div style={{ display: "flex", justifyContent: "center", width: "100%" }}>
-            <WordQuestBackButton onClick={backToModes} />
+          <div style={{ display: "flex", justifyContent: "center", width: "100%" }}>
+            <WordQuestBackButton onClick={() => backToModes()} />
           </div>
 
-          {/* DEV ONLY — remove before shipping */}
+          {/* Admin tool: a fresh puzzle and today's challenge runs cleared, for testing */}
           {gameState.isAdmin && (
             <button type="button" className="btn btn-outline" onClick={handleReset}>
-              Reset (dev)
+              Reset my play
             </button>
           )}
         </div>

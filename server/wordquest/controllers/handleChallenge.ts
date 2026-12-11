@@ -6,11 +6,9 @@ import { WORD_BANK_SET, WORD_LENGTH } from "../utils/words.js";
 import { getAnswerPool } from "../utils/answerPool.js";
 import { getTodayDateString } from "../utils/pickDailyWord.js";
 import { saveChallengeRun } from "../utils/challenge/saveChallengeRun.js";
-import { getChallengeLeaderboard, tryRecordChallengeResult } from "../utils/challenge/challengeLeaderboard.js";
-import type { ChallengeRun } from "@shared/types/WordQuestTypes.js";
-import { evaluateChallengeBadges } from "../utils/badges/evaluateBadges.js";
-import { awardBadges } from "../utils/badges/awardBadges.js";
-import { modeEvents, trackAnalytics } from "../utils/analytics.js";
+import { finishRun } from "../utils/challenge/finishRun.js";
+import { getChallengeLeaderboard } from "../utils/challenge/challengeLeaderboard.js";
+import { modeEvents } from "../utils/analytics.js";
 import {
   CHALLENGE_WORD_COUNT,
   advanceChallenge,
@@ -22,35 +20,22 @@ import {
   toChallengeView,
 } from "../utils/challenge/challenge.js";
 
-const awardRunBadges = async (credentials: ReturnType<typeof getCredentials>, visitor: any, run: ChallengeRun) => {
-  const won = run.solved.length > 0 && run.solved.every(Boolean);
-  await trackAnalytics(
-    visitor,
-    credentials.urlSlug,
-    modeEvents(run.mode, won ? ["completions", "wins"] : ["completions", "losses"], credentials.profileId),
-  );
-  await awardBadges({ credentials, visitor, earned: evaluateChallengeBadges(run) });
-};
-
 export const handleStartChallenge = async (req: Request, res: Response) => {
   try {
     const credentials = getCredentials(req.query);
     const mode = parseChallengeMode(req.body.mode);
     if (!mode) return res.status(400).json({ success: false, error: "Unknown mode." });
 
-    const { visitor, wordQuestData, isAdmin } = await getWordQuestVisitorData(credentials);
+    const { visitor, challenge } = await getWordQuestVisitorData(credentials);
     const today = getTodayDateString();
 
     // One attempt per mode per day: starting again just returns the existing run
-    const existing = getTodaysRun(wordQuestData, mode, today);
+    const existing = getTodaysRun(challenge, mode, today);
     if (existing) {
-      if (finalizeIfExpired(existing)) {
-        await saveChallengeRun(visitor, credentials, wordQuestData, mode, existing);
-        await tryRecordChallengeResult(credentials, existing);
-        await awardRunBadges(credentials, visitor, existing);
-      }
-      return res.json({ success: true, data: { ...toChallengeView(mode, existing), isAdmin } });
+      const badgeData = finalizeIfExpired(existing) ? await finishRun({ credentials, visitor, run: existing }) : {};
+      return res.json({ success: true, data: { ...toChallengeView(mode, existing), ...badgeData } });
     }
+
     const pool = await getAnswerPool(credentials);
     const words = pickChallengeWords(today, credentials.profileId, pool, mode);
     if (words.length < CHALLENGE_WORD_COUNT) {
@@ -60,10 +45,9 @@ export const handleStartChallenge = async (req: Request, res: Response) => {
     }
 
     const run = createChallengeRun(mode, today, words);
-    await saveChallengeRun(visitor, credentials, wordQuestData, mode, run);
-    await trackAnalytics(visitor, credentials.urlSlug, modeEvents(mode, ["starts"], credentials.profileId));
+    await saveChallengeRun(visitor, credentials, mode, run, modeEvents(credentials, mode, ["starts"]));
 
-    return res.json({ success: true, data: { ...toChallengeView(mode, run), isAdmin } });
+    return res.json({ success: true, data: toChallengeView(mode, run) });
   } catch (error) {
     return errorHandler({
       error,
@@ -81,14 +65,12 @@ export const handleForfeitChallenge = async (req: Request, res: Response) => {
     const mode = parseChallengeMode(req.body.mode);
     if (!mode) return res.status(400).json({ success: false, error: "Unknown mode." });
 
-    const { visitor, wordQuestData, isAdmin } = await getWordQuestVisitorData(credentials);
-    const run = getTodaysRun(wordQuestData, mode, getTodayDateString());
+    const { visitor, challenge } = await getWordQuestVisitorData(credentials);
+    const run = getTodaysRun(challenge, mode, getTodayDateString());
     if (!run) return res.status(400).json({ success: false, error: "Nothing to leave." });
 
     // Already over (finished, timed out, or forfeited): nothing to record twice
-    if (run.status !== "playing") {
-      return res.json({ success: true, data: { ...toChallengeView(mode, run), isAdmin } });
-    }
+    if (run.status !== "playing") return res.json({ success: true, data: toChallengeView(mode, run) });
 
     // If the clock already ran out, that outcome wins; otherwise end the run as failed
     if (!finalizeIfExpired(run)) {
@@ -96,11 +78,8 @@ export const handleForfeitChallenge = async (req: Request, res: Response) => {
       run.finishedAt = Date.now();
     }
 
-    await saveChallengeRun(visitor, credentials, wordQuestData, mode, run);
-    await tryRecordChallengeResult(credentials, run);
-    await awardRunBadges(credentials, visitor, run);
-
-    return res.json({ success: true, data: { ...toChallengeView(mode, run), isAdmin } });
+    const badgeData = await finishRun({ credentials, visitor, run });
+    return res.json({ success: true, data: { ...toChallengeView(mode, run), ...badgeData } });
   } catch (error) {
     return errorHandler({
       error,
@@ -139,16 +118,14 @@ export const handleSubmitChallengeGuess = async (req: Request, res: Response) =>
 
     const guess: string = (req.body.guess || "").toUpperCase();
 
-    const { visitor, wordQuestData, isAdmin } = await getWordQuestVisitorData(credentials);
-    const run = getTodaysRun(wordQuestData, mode, getTodayDateString());
+    const { visitor, challenge } = await getWordQuestVisitorData(credentials);
+    const run = getTodaysRun(challenge, mode, getTodayDateString());
     if (!run) return res.status(400).json({ success: false, error: "Start this mode first." });
 
     // The clock is checked before anything else, so a late guess never counts
     if (finalizeIfExpired(run)) {
-      await saveChallengeRun(visitor, credentials, wordQuestData, mode, run);
-      await tryRecordChallengeResult(credentials, run);
-      await awardRunBadges(credentials, visitor, run);
-      return res.json({ success: true, data: { ...toChallengeView(mode, run), isAdmin } });
+      const badgeData = await finishRun({ credentials, visitor, run });
+      return res.json({ success: true, data: { ...toChallengeView(mode, run), ...badgeData } });
     }
 
     if (run.status !== "playing") {
@@ -165,15 +142,14 @@ export const handleSubmitChallengeGuess = async (req: Request, res: Response) =>
     run.guesses[run.wordIndex].push({ guess, feedback: evaluateGuess(guess, target) });
     advanceChallenge(run, guess === target);
 
-    await saveChallengeRun(visitor, credentials, wordQuestData, mode, run);
-
-    // Record the result and award badges once, when the run has just ended
+    // A guess that ends the run is saved by finishRun (with its analytics); otherwise just save the run
     if (run.status !== "playing") {
-      await tryRecordChallengeResult(credentials, run);
-      await awardRunBadges(credentials, visitor, run);
+      const badgeData = await finishRun({ credentials, visitor, run });
+      return res.json({ success: true, data: { ...toChallengeView(mode, run), ...badgeData } });
     }
+    await saveChallengeRun(visitor, credentials, mode, run);
 
-    return res.json({ success: true, data: { ...toChallengeView(mode, run), isAdmin } });
+    return res.json({ success: true, data: toChallengeView(mode, run) });
   } catch (error) {
     return errorHandler({
       error,

@@ -1,9 +1,4 @@
-import {
-  ChallengeGameState,
-  ChallengeMode,
-  ChallengeRun,
-  WordQuestVisitorData,
-} from "@shared/types/WordQuestTypes.js";
+import { ChallengeGameState, ChallengeMode, ChallengeRun, WordQuestVisitorData } from "@shared/types/WordQuestTypes.js";
 import { MAX_GUESSES, WORD_LENGTH } from "../words.js";
 import { pickDailyWord } from "../pickDailyWord.js";
 
@@ -15,12 +10,7 @@ export const parseChallengeMode = (value: unknown): ChallengeMode | null =>
 
 // Distinct words, deterministic per visitor and day. Each mode gets its own slice,
 // so Timed and One Shot never share a word.
-export const pickChallengeWords = (
-  date: string,
-  profileId: string,
-  pool: string[],
-  mode: ChallengeMode,
-): string[] => {
+export const pickChallengeWords = (date: string, profileId: string, pool: string[], mode: ChallengeMode): string[] => {
   const all: string[] = [];
   let salt = 0;
   while (all.length < CHALLENGE_WORD_COUNT * 2 && salt < 200) {
@@ -50,8 +40,12 @@ export const createChallengeRun = (
 });
 
 // Today's run for a mode, or null (an older run doesn't count)
-export const getTodaysRun = (data: WordQuestVisitorData, mode: ChallengeMode, today: string): ChallengeRun | null => {
-  const run = data.challenge?.[mode];
+export const getTodaysRun = (
+  runs: WordQuestVisitorData["challenge"],
+  mode: ChallengeMode,
+  today: string,
+): ChallengeRun | null => {
+  const run = runs?.[mode];
   return run && run.date === today ? run : null;
 };
 
@@ -94,8 +88,18 @@ export const getChallengeScore = (run: ChallengeRun, now = Date.now()) => ({
 });
 
 // What the client may see. Answers are included only once the run is over.
-export const toChallengeView = (mode: ChallengeMode, run: ChallengeRun | null, now = Date.now()): ChallengeGameState => {
-  const base = { mode, wordCount: CHALLENGE_WORD_COUNT, maxGuesses: MAX_GUESSES, wordLength: WORD_LENGTH, serverTime: now };
+export const toChallengeView = (
+  mode: ChallengeMode,
+  run: ChallengeRun | null,
+  now = Date.now(),
+): ChallengeGameState => {
+  const base = {
+    mode,
+    wordCount: CHALLENGE_WORD_COUNT,
+    maxGuesses: MAX_GUESSES,
+    wordLength: WORD_LENGTH,
+    serverTime: now,
+  };
 
   if (!run) {
     return { ...base, status: "notStarted", wordIndex: 0, guesses: [], solved: [], endsAt: null };

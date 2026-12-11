@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { backendAPI } from "@/utils";
-import type { ChallengeGameState, ChallengeMode, WordQuestGameState } from "@shared/types/WordQuestTypes";
+import type { BadgeData, ChallengeGameState, ChallengeMode, WordQuestGameState } from "@shared/types/WordQuestTypes";
 import { WordQuestBoard } from "../WordQuestBoard";
 import { WordQuestChallengeLeaderboardModal } from "./WordQuestChallengeLeaderboardModal";
 import { WordQuestBackButton } from "../WordQuestBackButton";
@@ -15,7 +15,8 @@ const formatTime = (ms: number) => {
 
 interface Props {
   mode: ChallengeMode;
-  onBack: () => void;
+  // Called with the player's latest badges if a run ended while this screen was open
+  onBack: (badgeData?: BadgeData) => void;
 }
 
 export const WordQuestChallenge = ({ mode, onBack }: Props) => {
@@ -32,11 +33,15 @@ export const WordQuestChallenge = ({ mode, onBack }: Props) => {
   const announced = useRef<Set<number>>(new Set());
   const prevStatus = useRef<string | null>(null);
   const busy = useRef(false);
-  const pingRef = useRef<Promise<void> | null>(null);
+  // The server sends badges in the response that ends a run; kept so the modes screen can show them on the way back
+  const latestBadges = useRef<BadgeData | undefined>(undefined);
 
   const applyState = useCallback((next: ChallengeGameState) => {
     setState(next);
     setClockOffset(next.serverTime - Date.now());
+    if (next.badges && next.visitorInventory) {
+      latestBadges.current = { badges: next.badges, visitorInventory: next.visitorInventory };
+    }
   }, []);
 
   const load = useCallback(async () => {
@@ -82,7 +87,6 @@ export const WordQuestChallenge = ({ mode, onBack }: Props) => {
   const handleSubmitGuess = async () => {
     if (!state || busy.current) return;
     busy.current = true;
-    await pingRef.current; // never save a guess while a ping is writing the same run
     setIsBusy(true);
     try {
       const response = await backendAPI.post("/wordquest/challenge/guess", { mode, guess: currentGuess });
@@ -107,7 +111,7 @@ export const WordQuestChallenge = ({ mode, onBack }: Props) => {
   // Leaving mid-run forfeits it, so ask first. Before Start or after the end, just go back.
   const handleBack = () => {
     if (state?.status === "playing") setConfirmLeave(true);
-    else onBack();
+    else onBack(latestBadges.current);
   };
 
   const handleForfeit = async () => {
@@ -115,8 +119,9 @@ export const WordQuestChallenge = ({ mode, onBack }: Props) => {
     busy.current = true;
     setIsBusy(true);
     try {
-      await backendAPI.post("/wordquest/challenge/forfeit", { mode });
-      onBack();
+      const response = await backendAPI.post("/wordquest/challenge/forfeit", { mode });
+      applyState(response.data.data);
+      onBack(latestBadges.current);
     } catch (err) {
       setConfirmLeave(false);
       setError((err as any)?.response?.data?.error || "Could not leave.");
@@ -125,33 +130,6 @@ export const WordQuestChallenge = ({ mode, onBack }: Props) => {
       setIsBusy(false);
     }
   };
-
-  // Tell the server we're still here; if we stop, it ends the run
-  useEffect(() => {
-    if (state?.status !== "playing") return;
-
-    const ping = () => {
-      if (busy.current || pingRef.current) return;
-      pingRef.current = (async () => {
-        try {
-          const r = await backendAPI.post("/wordquest/challenge/ping", { mode });
-          if (r.data.data && r.data.data.status !== "playing") applyState(r.data.data);
-        } catch {
-          /* a missed ping is fine; the next one catches up */
-        } finally {
-          pingRef.current = null;
-        }
-      })();
-    };
-
-    const id = setInterval(ping, 20000);
-    const onVisible = () => document.visibilityState === "visible" && ping();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [state?.status, mode, applyState]);
 
   // Countdown for timed mode. When it reaches zero, ask the server, which decides.
   useEffect(() => {
@@ -239,7 +217,7 @@ export const WordQuestChallenge = ({ mode, onBack }: Props) => {
               : `Solve ${state.wordCount} words in a row. Miss one and the run is over. Fewer guesses is a better score.`}
           </p>
           <p className="p3 wordquest-intro-note">You get one attempt per day.</p>
-          <p className="p3 wordquest-intro-note">Leaving or closing the app ends your run.</p>
+          <p className="p3 wordquest-intro-note">Leaving with the Back button ends your run.</p>
           {error && <p className="p3 wordquest-error-chip">{error}</p>}
           <button type="button" className="btn wordquest-guess-btn" onClick={handleStart} disabled={isBusy}>
             Start
@@ -261,11 +239,13 @@ export const WordQuestChallenge = ({ mode, onBack }: Props) => {
                     state.solved[i]
                       ? "wordquest-progress-item is-solved"
                       : i === state.wordIndex && state.status === "playing"
-                        ? "wordquest-progress-item is-current"
-                        : "wordquest-progress-item"
+                      ? "wordquest-progress-item is-current"
+                      : "wordquest-progress-item"
                   }
                 >
-                  <span className="sr-only">{`Word ${i + 1}: ${state.status === "playing" && i === state.wordIndex ? "current" : wordLabel(i)}`}</span>
+                  <span className="sr-only">{`Word ${i + 1}: ${
+                    state.status === "playing" && i === state.wordIndex ? "current" : wordLabel(i)
+                  }`}</span>
                   <span aria-hidden="true">{i + 1}</span>
                 </li>
               ))}
@@ -341,7 +321,12 @@ export const WordQuestChallenge = ({ mode, onBack }: Props) => {
       </div>
 
       {confirmLeave && (
-        <div className="wordquest-confirm-overlay" role="alertdialog" aria-modal="true" aria-labelledby="wq-leave-title">
+        <div
+          className="wordquest-confirm-overlay"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="wq-leave-title"
+        >
           <div className="wordquest-confirm-card">
             <h3 id="wq-leave-title" className="h4">
               Leave this run?

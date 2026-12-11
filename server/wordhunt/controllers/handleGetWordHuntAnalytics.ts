@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { errorHandler, getCredentials } from "@utils/index.js";
 import { getAnalyticsSummary } from "../utils/analytics.js";
 import { MAX_ANALYTICS_DAYS } from "../utils/analyticsSummary.js";
-import { requireAdmin } from "../utils/requireAdmin.js";
+import { requireAdmin } from "@utils/requireAdmin.js";
 import { parseMode, UNKNOWN_MODE_ERROR } from "../utils/mode.js";
 
 const DEFAULT_DAYS = 7;

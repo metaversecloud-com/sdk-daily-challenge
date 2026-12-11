@@ -2,6 +2,7 @@ import { KeyboardEvent, useEffect, useRef, useState } from "react";
 
 // types
 import { WordHuntGameStateResponse } from "@shared/types/wordhunt/WordHuntTypes";
+import { ErrorType } from "@/context/types";
 
 // utils
 import { backendAPI } from "@/utils";
@@ -107,8 +108,11 @@ export const WordHuntAdminModal = ({ onClose, onLeaderboardCleared, onPlayReset 
       setStatus({ text: ACTIONS[action].success, isError: false });
       if (action === "clear-leaderboard") onLeaderboardCleared();
       else onPlayReset(response.data.data as WordHuntGameStateResponse);
-    } catch (error: any) {
-      setStatus({ text: error?.response?.data?.error || ACTIONS[action].failure, isError: true });
+    } catch (error) {
+      setStatus({
+        text: (error as ErrorType)?.response?.data?.error?.message || ACTIONS[action].failure,
+        isError: true,
+      });
     } finally {
       setIsBusy(false);
       returnFocusRef.current = "heading";

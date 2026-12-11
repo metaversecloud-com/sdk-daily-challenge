@@ -18,7 +18,7 @@ import { getGameFinishedAnalytics, recordGameFinished } from "./analytics.js";
 import { getNewBadgeNames, recordFinishedGame, recordFinishedGoldenGame } from "./badges.js";
 import { grantBadges } from "./grantBadges.js";
 import { getBoardDate, getDailyWordPoints } from "./board.js";
-import { tryIsDailyLeader, tryRecordDailyScore } from "./leaderboard.js";
+import { isDailyLeader, tryRecordDailyScore } from "./leaderboard.js";
 import { getGameMode } from "./mode.js";
 import { GAME_DURATION_MS, SUBMISSION_GRACE_MS } from "./constants.js";
 
@@ -32,7 +32,6 @@ const getDataKey = ({ urlSlug, sceneDropId }: Credentials) => `${urlSlug}-${scen
 const getModePath = (credentials: Credentials, mode: WordHuntMode) =>
   `${getDataKey(credentials)}.wordhunt${mode === "classic" ? "" : `.${mode}`}`;
 const getGamePath = (credentials: Credentials, mode: WordHuntMode) => `${getModePath(credentials, mode)}.game`;
-
 
 /** Converts a saved game to the API shape. Words from both the current map and the older list format are kept. */
 export const fromStoredGame = (stored: WordHuntStoredGame): WordHuntGame => {
@@ -103,14 +102,10 @@ export const getWordHuntVisitor = async (
   try {
     // shouldGetVisitorDetails loads the visitor's details (including isAdmin) with Visitor.get.
     const { includeInventory = false, shouldGetVisitorDetails = false, mode = "classic" } = options;
-    const { visitor, visitorInventory } = await getVisitor(credentials, shouldGetVisitorDetails, { includeInventory });
-    const key = getDataKey(credentials);
-
-    let dataObject = visitor.dataObject as { [key: string]: WorldScopedData } | undefined;
-    // getVisitor may have just initialized the per-world key, in which case our cached copy is stale.
-    if (!dataObject?.[key]) dataObject = (await visitor.fetchDataObject()) as { [key: string]: WorldScopedData };
-
-    const wordhunt = dataObject?.[key]?.wordhunt;
+    const { visitor, dataObject, visitorInventory } = await getVisitor(credentials, shouldGetVisitorDetails, {
+      includeInventory,
+    });
+    const wordhunt = (dataObject as { [key: string]: WorldScopedData })[getDataKey(credentials)]?.wordhunt;
     const modeData = (forMode: WordHuntMode): WordHuntVisitorData | undefined =>
       forMode === "classic" ? wordhunt : wordhunt?.[forMode];
     const loadGame = (forMode: WordHuntMode) => {
@@ -278,7 +273,8 @@ export const finalizeIfExpired = (game: WordHuntGame | null, now = Date.now()) =
 
 /**
  * Today's words and their points while `game` is in progress on today's board (so the client can check words
- * instantly), otherwise undefined.
+ * instantly), otherwise undefined. The list is visible to the client by design; every submission is still checked
+ * on the server (handleSubmitWord), which is what scores and saves a word.
  */
 export const getValidWordsForGame = (game: WordHuntGame | null, today: string) =>
   isGameActive(game) && game.board.date === today ? getDailyWordPoints(today, getGameMode(game)) : undefined;
@@ -305,8 +301,9 @@ export const finishGame = async ({
   const nextStats = isGolden ? recordFinishedGoldenGame(stats, game) : recordFinishedGame(stats, game);
   // Record today's score first (on the game's own mode's leaderboard), so the CROWN! check sees it and CROWN! is
   // included in the new badges below. CROWN! is a classic badge, so only classic games can earn it.
-  await tryRecordDailyScore({ credentials, game });
-  if (!isGolden && !nextStats.wonCrown && (await tryIsDailyLeader({ credentials, game }))) nextStats.wonCrown = true;
+  // recordDailyScore returns today's scores after recording, so the leader check needs no second read.
+  const todaysScores = await tryRecordDailyScore({ credentials, game });
+  if (!isGolden && !nextStats.wonCrown && isDailyLeader(game, todaysScores)) nextStats.wonCrown = true;
   const newBadges = getNewBadgeNames(stats, nextStats);
   const analytics = getGameFinishedAnalytics(credentials, game, newBadges);
   await saveGame({ credentials, visitor, game, stats: nextStats, analytics });

@@ -22,7 +22,6 @@ const loadList = (file: string): string[] => {
 // Word bank: everything a player may guess
 export const WORD_BANK: string[] = Array.from(new Set(loadList("wordlist.txt")));
 export const WORD_BANK_SET = new Set(WORD_BANK);
-export const WORD_LIST = WORD_BANK; // alias so handleSubmitGuess.ts keeps working
 
 // Default answers: a subset of the bank
 const defaults = Array.from(new Set(loadList("answerlist.txt"))).filter((w) => WORD_BANK_SET.has(w));

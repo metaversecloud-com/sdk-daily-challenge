@@ -12,8 +12,6 @@ type BadgeDefinition = {
   name: string;
   description: string;
   category: WordHuntBadgeCategory;
-  /** Picture file type in client/public/badges (default png). */
-  imageType?: "png" | "svg";
   /** For badges that count something: how much is needed and how much the player has. */
   target?: number;
   current?: (stats: WordHuntStats) => number;
@@ -117,7 +115,6 @@ export const BADGES: BadgeDefinition[] = [
     name: "Gold Rush!",
     description: "Find 5 words with the golden letter in a row in a Golden Letter game.",
     category: "golden",
-    imageType: "svg",
     ...atLeast((s) => s.goldenBestStreak ?? 0, 5),
   },
   {
@@ -125,7 +122,6 @@ export const BADGES: BadgeDefinition[] = [
     name: "Midas Touch",
     description: "Find 10 words with the golden letter in one Golden Letter game.",
     category: "golden",
-    imageType: "svg",
     ...atLeast((s) => s.goldenMostWords ?? 0, 10),
   },
 ];
@@ -200,10 +196,14 @@ export const getNewBadgeNames = (before: WordHuntStats | undefined, after: WordH
   return getEarnedNames(after).filter((name) => !had.has(name));
 };
 
-/** The badge list for the Badges tab. A badge counts as earned if the stats say so or it is in the player's inventory. */
+/**
+ * The badge list for the Badges tab. A badge counts as earned if the stats say so or it is in the player's inventory.
+ * Pictures come from the ecosystem inventory (`icons`, keyed by badge name); a badge missing there has no picture.
+ */
 export const buildBadgeList = (
   stats: WordHuntStats | undefined,
   inventoryNames: Iterable<string> = [],
+  icons: Record<string, string> = {},
 ): WordHuntBadge[] => {
   const full = { ...emptyStats(), ...stats };
   const owned = new Set(inventoryNames);
@@ -213,7 +213,7 @@ export const buildBadgeList = (
       badge.target && badge.current ? { current: Math.min(badge.current(full), badge.target), target: badge.target } : null;
     return {
       slug: badge.slug,
-      image: `/badges/${badge.slug}.${badge.imageType ?? "png"}`,
+      image: icons[badge.name] ?? "",
       name: badge.name,
       description: badge.description,
       category: badge.category,

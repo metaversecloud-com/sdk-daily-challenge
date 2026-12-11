@@ -32,9 +32,16 @@ export type ActionType = {
   payload: Partial<InitialState>;
 };
 
-export type ErrorType =
-  | string
-  | {
+export type ErrorType = {
+  message?: string;
+  response?: {
+    data?: {
+      error?: { message?: string };
       message?: string;
-      response?: { data?: { error?: { message?: string }; message?: string } };
+      rejected?: {
+        word: string;
+        reason: string;
+      }[];
     };
+  };
+};

@@ -4,8 +4,7 @@ import { errorHandler, getCredentials } from "@utils/index.js";
 import { getDailyBoard } from "../utils/board.js";
 import { resetGame } from "../utils/gameState.js";
 import { clearDailyLeaderboard, getDailyLeaderboard } from "../utils/leaderboard.js";
-import { requireAdmin } from "../utils/requireAdmin.js";
-
+import { requireAdmin } from "@utils/requireAdmin.js";
 
 /** Admin tool: removes every score from today's leaderboard. */
 export const handleClearWordHuntLeaderboard = async (req: Request, res: Response) => {

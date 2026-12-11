@@ -58,14 +58,22 @@ export const getDailyLeaderboard = async (
  *
  *   dailyLeaderboard: { date: "YYYY-MM-DD", scores: { [profileId]: "displayName|score" } }
  *
- * When the stored date is not today's, the previous day's scores are discarded.
+ * When the stored date is not today's, the previous day's scores are discarded. Returns today's scores as they are
+ * after recording (null when the game doesn't count for today's board), so callers can check the leader without
+ * reading the asset again.
  */
-export const recordDailyScore = async ({ credentials, game }: { credentials: Credentials; game: WordHuntGame }) => {
+export const recordDailyScore = async ({
+  credentials,
+  game,
+}: {
+  credentials: Credentials;
+  game: WordHuntGame;
+}): Promise<Record<string, string> | null> => {
   try {
     const { displayName, profileId } = credentials;
     const date = getBoardDate();
     // Only today's board counts, and an empty game isn't worth a leaderboard spot.
-    if (game.board.date !== date || game.score <= 0) return;
+    if (game.board.date !== date || game.score <= 0) return null;
 
     const droppedAsset = await getDroppedAsset(credentials);
     const key = getLeaderboardKey(game.mode ?? "classic");
@@ -74,30 +82,26 @@ export const recordDailyScore = async ({ credentials, game }: { credentials: Cre
     const entry = `${(displayName || "Player").replace(/\|/g, "")}|${game.score}`;
 
     if (stored?.date === date) {
-      const previousScore = parseInt((stored.scores?.[profileId] || "").split("|")[1], 10) || 0;
-      if (previousScore >= game.score) return;
+      const scores = stored.scores ?? {};
+      const previousScore = parseInt((scores[profileId] || "").split("|")[1], 10) || 0;
+      if (previousScore >= game.score) return scores;
       await droppedAsset.updateDataObject({ [`${key}.scores.${profileId}`]: entry }, {});
-    } else {
-      await droppedAsset.updateDataObject({ [key]: { date, scores: { [profileId]: entry } } }, {});
+      return { ...scores, [profileId]: entry };
     }
+
+    const scores = { [profileId]: entry };
+    await droppedAsset.updateDataObject({ [key]: { date, scores } }, {});
+    return scores;
   } catch (error) {
     throw standardizeError(error);
   }
 };
 
-/**
- * Whether a finished game has the top score on today's leaderboard for its mode (a tie for first counts).
- * Call after the game's score has been recorded. Never throws: returns false if the leaderboard can't be read.
- */
-export const tryIsDailyLeader = async ({ credentials, game }: { credentials: Credentials; game: WordHuntGame }) => {
-  try {
-    if (game.board.date !== getBoardDate() || game.score <= 0) return false;
-    const { entries } = await getDailyLeaderboard(credentials, game.mode ?? "classic");
-    return entries.length > 0 && game.score >= entries[0].score;
-  } catch (error) {
-    errorHandler({ error, functionName: "tryIsDailyLeader", message: "Error checking the Word Hunt daily leader" });
-    return false;
-  }
+/** Whether a finished game has the top score in today's scores for its mode (a tie for first counts). */
+export const isDailyLeader = (game: WordHuntGame, scores: Record<string, string> | null) => {
+  if (!scores || game.board.date !== getBoardDate() || game.score <= 0) return false;
+  const [top] = parseLeaderboard(scores);
+  return !!top && game.score >= top.score;
 };
 
 /** Admin tool: removes every score from today's leaderboards (every mode). */
@@ -114,11 +118,12 @@ export const clearDailyLeaderboard = async (credentials: Credentials) => {
   }
 };
 
-/** Records a finished game without ever failing the request that ended it. */
+/** Records a finished game without ever failing the request that ended it. Returns today's scores, or null. */
 export const tryRecordDailyScore = async (args: { credentials: Credentials; game: WordHuntGame }) => {
   try {
-    await recordDailyScore(args);
+    return await recordDailyScore(args);
   } catch (error) {
     errorHandler({ error, functionName: "tryRecordDailyScore", message: "Error recording Word Hunt daily score" });
+    return null;
   }
 };

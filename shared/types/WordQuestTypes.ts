@@ -23,8 +23,15 @@ export interface WordQuestGameState {
   targetWord?: string; // only present once status !== "playing"
   stats: WordQuestStatsData;
   isAdmin?: boolean;
-  badges?: Record<string, BadgeType>;
-  visitorInventory?: { badges: Record<string, { id: string; name: string; icon: string }> };
+  badges?: BadgeData["badges"];
+  visitorInventory?: BadgeData["visitorInventory"];
+}
+
+// Every badge in the ecosystem (catalog order) plus the ones the player owns. Sent on page load and whenever a game
+// or run ends, so the badges tab never needs a separate request.
+export interface BadgeData {
+  badges: Record<string, BadgeType>;
+  visitorInventory: { badges: Record<string, { id: string; name: string; icon: string }> };
 }
 
 // Server-only: what's saved on the visitor's data object
@@ -36,7 +43,6 @@ export interface WordQuestVisitorData {
   stats: WordQuestStatsData;
   challenge?: Partial<Record<ChallengeMode, ChallengeRun>>; // today's timed / one shot runs
 }
-
 
 // One row of the WordQuest leaderboard (built by server/utils/wordquest/leaderboard.ts)
 export interface LeaderboardRow {
@@ -76,7 +82,9 @@ export interface ChallengeGameState {
   serverTime: number;
   words?: string[]; // only once the run is over
   score?: { wordsSolved: number; totalGuesses: number; timeLeftMs: number | null };
-  isAdmin?: boolean;
+  // Only in the response that ends a run: the player's badges after any new ones were granted
+  badges?: BadgeData["badges"];
+  visitorInventory?: BadgeData["visitorInventory"];
 }
 
 export interface ChallengeLeaderboardRow {

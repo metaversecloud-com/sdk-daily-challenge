@@ -44,7 +44,7 @@ router.use("/wordhunt", wordHuntRouter);
 
 // WordQuest
 router.post("/wordquest/guess", handleSubmitGuess);
-router.post("/wordquest/reset", handleResetGame); // admin only
+router.post("/wordquest/reset", handleResetGame); // admin only: "Reset my play"
 router.get("/wordquest/answers", handleGetAnswerList);
 router.post("/wordquest/answers", handleSetAnswerList);
 router.delete("/wordquest/answers", handleClearAnswerList);

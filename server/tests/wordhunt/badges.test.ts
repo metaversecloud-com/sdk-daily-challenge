@@ -93,13 +93,15 @@ describe("wordhunt badges", () => {
     expect(badges.filter((b) => b.mode === "classic")).toHaveLength(12);
   });
 
-  test("the golden badges are in their own group with their own pictures", () => {
+  test("the golden badges are in their own group", () => {
     const golden = buildBadgeList(undefined).filter((b) => b.category === "golden");
-    expect(golden.map((b) => [b.name, b.image])).toEqual([
-      ["Gold Rush!", "/badges/gold-rush.svg"],
-      ["Midas Touch", "/badges/midas-touch.svg"],
-    ]);
-    expect(buildBadgeList(undefined).find((b) => b.slug === "crown")?.image).toBe("/badges/crown.png");
+    expect(golden.map((b) => b.name)).toEqual(["Gold Rush!", "Midas Touch"]);
+  });
+
+  test("pictures come from the ecosystem inventory by badge name", () => {
+    const badges = buildBadgeList(undefined, [], { "CROWN!": "https://cdn.example/crown.png" });
+    expect(badges.find((b) => b.slug === "crown")?.image).toBe("https://cdn.example/crown.png");
+    expect(badges.find((b) => b.slug === "score-5k")?.image).toBe("");
   });
 });
 

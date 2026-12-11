@@ -1,69 +1,74 @@
 import { getVisitor } from "@utils/index.js";
-import { Credentials } from "../../types/Credentials";
-import { WordQuestVisitorData } from "@shared/types/WordQuestTypes.js";
+import { Credentials } from "../../types/index.js";
+import type { ChallengeRun, WordQuestVisitorData } from "@shared/types/WordQuestTypes.js";
 import { getAnswerPool } from "../utils/answerPool.js";
 import { pickDailyWord, getTodayDateString } from "../utils/pickDailyWord.js";
 import { createDefaultStats, getYesterdayDateString } from "../utils/stats.js";
 
 type KeyParts = Pick<Credentials, "urlSlug" | "sceneDropId">;
 
+// The per-world key on the visitor data object, shared with Word Hunt (getVisitor makes sure it exists)
 export const getWordQuestKey = ({ urlSlug, sceneDropId }: KeyParts) => `${urlSlug}-${sceneDropId}`;
-// Dot-path for updateDataObject. Only ever write here, never to the shared key itself.
+// Dot-path for the daily puzzle. Only ever write here, never to the shared key itself, so Word Hunt's data is untouched.
 export const getWordQuestPath = (credentials: KeyParts) => `${getWordQuestKey(credentials)}.wordquest`;
 export const CHALLENGE_MODES = ["timed", "oneshot"] as const;
+// Challenge runs live under their own top-level keys as JSON strings: a run's guesses are a list of lists, which the
+// data object store can't hold directly.
 export const getChallengeKey = (credentials: KeyParts, mode: (typeof CHALLENGE_MODES)[number]) =>
   `${getWordQuestKey(credentials)}-challenge-${mode}`;
 
-export const getWordQuestVisitorData = async (credentials: Credentials) => {
-  const key = getWordQuestKey(credentials);
+/**
+ * Loads the visitor and their WordQuest data with a single data object read.
+ * - withDetails: Visitor.get, for isAdmin (only the page load needs it); otherwise Visitor.create, which makes no request
+ * - includeInventory: also fetch the badges the visitor owns
+ */
+export const getWordQuestVisitorData = async (
+  credentials: Credentials,
+  { withDetails = false, includeInventory = false }: { withDetails?: boolean; includeInventory?: boolean } = {},
+) => {
+  const { visitor, dataObject, visitorInventory } = await getVisitor(credentials, withDetails, { includeInventory });
+  const stored: WordQuestVisitorData | undefined = dataObject[getWordQuestKey(credentials)]?.wordquest;
 
-  const { visitor } = await getVisitor(credentials, true);
-
-  const dataObject = (await visitor.fetchDataObject()) as Record<string, any> | undefined;
-  const today = getTodayDateString();
-  const existing: WordQuestVisitorData | undefined = dataObject?.[key]?.wordquest;
-
-  let wordQuestData: WordQuestVisitorData;
-
-  if (!existing || existing.date !== today) {
-     console.log("NEW-DAY BRANCH", { hadExisting: !!existing, existingDate: existing?.date, today });
-    // Copy so we never mutate the stored object
-    const stats = {
-      ...(existing?.stats ?? createDefaultStats()),
-      guessDistribution: [...(existing?.stats?.guessDistribution ?? createDefaultStats().guessDistribution)],
-    };
-
-    // If they skipped a day, the streak is broken.
-    if (stats.lastWonDate !== getYesterdayDateString()) stats.currentStreak = 0;
-
-    const pool = await getAnswerPool(credentials);
-    wordQuestData = {
-      date: today,
-      targetWord: pickDailyWord(today, pool),
-      guesses: [],
-      status: "playing",
-      stats,
-    };
-
-    // Keep whatever else lives under this key (e.g. Word Hunt)
-    await visitor.updateDataObject({ [key]: { ...dataObject?.[key], wordquest: wordQuestData } }, {});
-  } else {
-    // Handles data saved before stats existed
-    wordQuestData = { ...existing, stats: existing.stats ?? createDefaultStats() };
-  }
-
-    // Challenge runs live under their own top-level keys, stored as JSON strings
   const challenge: NonNullable<WordQuestVisitorData["challenge"]> = {};
   for (const mode of CHALLENGE_MODES) {
-    const raw = dataObject?.[getChallengeKey(credentials, mode)];
+    const raw = dataObject[getChallengeKey(credentials, mode)];
     if (typeof raw === "string" && raw) {
       try {
-        challenge[mode] = JSON.parse(raw);
+        challenge[mode] = JSON.parse(raw) as ChallengeRun;
       } catch {
         // ignore a corrupt run
       }
     }
   }
 
-  return { visitor, key, wordQuestData: { ...wordQuestData, challenge }, isAdmin: visitor.isAdmin ?? false };
+  return { visitor, stored, challenge, isAdmin: !!visitor.isAdmin, ownedBadges: visitorInventory };
+};
+
+/**
+ * Today's daily puzzle: the stored one, or a new one if the stored puzzle is from an earlier day (isNew tells the
+ * caller to save it). A skipped day breaks the streak.
+ */
+export const getTodaysPuzzle = async (
+  credentials: Credentials,
+  stored: WordQuestVisitorData | undefined,
+): Promise<{ puzzle: WordQuestVisitorData; isNew: boolean }> => {
+  const today = getTodayDateString();
+  if (stored && stored.date === today) {
+    // Data saved before stats existed has none yet
+    const { challenge: _challenge, ...rest } = stored;
+    return { puzzle: { ...rest, stats: stored.stats ?? createDefaultStats() }, isNew: false };
+  }
+
+  // Copy so the stored object is never mutated
+  const stats = {
+    ...(stored?.stats ?? createDefaultStats()),
+    guessDistribution: [...(stored?.stats?.guessDistribution ?? createDefaultStats().guessDistribution)],
+  };
+  if (stats.lastWonDate !== getYesterdayDateString()) stats.currentStreak = 0;
+
+  const pool = await getAnswerPool(credentials);
+  return {
+    puzzle: { date: today, targetWord: pickDailyWord(today, pool), guesses: [], status: "playing", stats },
+    isNew: true,
+  };
 };

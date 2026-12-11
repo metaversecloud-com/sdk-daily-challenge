@@ -813,6 +813,15 @@ body:has(.wh-app) {
   height: auto;
 }
 
+.wh-badge-placeholder {
+  display: block;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--wh-navy);
+  opacity: 0.15;
+}
+
 .wh-badge--locked img {
   filter: grayscale(1);
   opacity: 0.55;

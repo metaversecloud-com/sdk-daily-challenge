@@ -1,5 +1,6 @@
 import { getDroppedAsset } from "@utils/index.js";
 import type { LeaderboardRow } from "@shared/types/WordQuestTypes.js";
+import { Credentials } from "../../types/index.js";
 
 // Stored per player as "displayName|wordsCorrect|totalGuesses"
 // totalGuesses counts guesses used on solved words only.
@@ -7,32 +8,28 @@ import type { LeaderboardRow } from "@shared/types/WordQuestTypes.js";
 // A pipe in a display name would break the parsing, so strip it
 const cleanName = (name: string) => (name || "").replace(/\|/g, "").trim() || "Player";
 
-// Called once when a game ends
-export const recordLeaderboardResult = async (credentials: any, won: boolean, guessesUsed: number) => {
+// Called once when a game ends. getDroppedAsset makes sure the leaderboard map exists, so only this player's entry
+// (a dot-path) is written.
+export const recordLeaderboardResult = async (credentials: Credentials, won: boolean, guessesUsed: number) => {
   const { profileId } = credentials;
   const displayName = cleanName(credentials.displayName);
 
   const droppedAsset = await getDroppedAsset(credentials);
-  const data = (await droppedAsset.fetchDataObject()) as Record<string, any> | undefined;
-  const board: Record<string, string> | undefined = data?.leaderboard;
+  const board = droppedAsset.dataObject?.leaderboard;
 
   const [, prevWords = "0", prevGuesses = "0"] = (board?.[profileId] ?? "").split("|");
   const wordsCorrect = (parseInt(prevWords) || 0) + (won ? 1 : 0);
   const totalGuesses = (parseInt(prevGuesses) || 0) + (won ? guessesUsed : 0);
-  const entry = `${displayName}|${wordsCorrect}|${totalGuesses}`;
 
-  if (board) {
-    // Only this player's entry is written
-    await droppedAsset.updateDataObject({ [`leaderboard.${profileId}`]: entry }, {});
-  } else {
-    await droppedAsset.updateDataObject({ leaderboard: { [profileId]: entry } }, {});
-  }
+  await droppedAsset.updateDataObject(
+    { [`leaderboard.${profileId}`]: `${displayName}|${wordsCorrect}|${totalGuesses}` },
+    {},
+  );
 };
 
-export const getLeaderboard = async (credentials: any, limit = 20): Promise<LeaderboardRow[]> => {
+export const getLeaderboard = async (credentials: Credentials, limit = 20): Promise<LeaderboardRow[]> => {
   const droppedAsset = await getDroppedAsset(credentials);
-  const data = (await droppedAsset.fetchDataObject()) as Record<string, any> | undefined;
-  const board: Record<string, unknown> = data?.leaderboard ?? {};
+  const board: Record<string, unknown> = droppedAsset.dataObject?.leaderboard ?? {};
 
   const rows: LeaderboardRow[] = Object.values(board)
     .filter((v): v is string => typeof v === "string")

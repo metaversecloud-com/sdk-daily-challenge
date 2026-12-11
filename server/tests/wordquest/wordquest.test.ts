@@ -10,26 +10,32 @@ jest.mock("@utils/index.js", () => ({
   errorHandler: jest.fn(({ error, res }: any) => res?.status(500).json({ success: false, error: String(error) })),
   getCredentials: jest.fn((query: any) => ({ ...query, visitorId: Number(query.visitorId) })),
   getVisitor: jest.fn(),
-  // Used by the shared /game-state controller
-  getDroppedAsset: jest.fn().mockResolvedValue({ position: { x: 0, y: 0 } }),
-  World: { create: jest.fn(() => ({ triggerParticle: jest.fn().mockResolvedValue({}) })) },
+  getDroppedAsset: jest.fn(),
+  getBadges: jest.fn().mockResolvedValue({ "First Win": { id: "b1", name: "First Win", icon: "", description: "" } }),
+  getCachedInventoryItems: jest
+    .fn()
+    .mockResolvedValue([{ id: "b1", name: "First Win", type: "BADGE", image_path: "" }]),
+  getVisitorBadges: jest.requireActual("../../utils/getVisitorBadges.js").getVisitorBadges,
 }));
 
 jest.mock("../../wordquest/utils/answerPool.js", () => ({
-  getAnswerPool: jest.fn().mockResolvedValue(["CRANE"]),
+  getAnswerPool: jest.fn().mockResolvedValue(["CRANE", "SLATE", "TRACE", "BRINE", "PLANT", "GHOST"]),
 }));
 
-const { getVisitor: mockGetVisitor } = jest.mocked(require("@utils/index.js"));
+const { getVisitor: mockGetVisitor, getDroppedAsset: mockGetDroppedAsset } = jest.mocked(require("@utils/index.js"));
 
 const baseCreds = {
   assetId: "asset-123",
   interactivePublicKey: "public-key",
   interactiveNonce: "nonce-xyz",
+  profileId: "p1",
+  displayName: "Ann",
   sceneDropId: "scene-1",
   visitorId: 1,
   urlSlug: "my-world",
 };
 const DATA_KEY = "my-world-scene-1";
+const WORDQUEST_PATH = `${DATA_KEY}.wordquest`;
 
 const makeStats = () => ({
   gamesPlayed: 0,
@@ -40,15 +46,26 @@ const makeStats = () => ({
   guessDistribution: [0, 0, 0, 0, 0, 0],
 });
 
-const mockVisitor = (worldData: object) => {
+// getVisitor returns the data object it read, so nothing should fetch it again
+const mockVisitor = (worldData: object, extra: object = {}) => {
   const visitor = {
     isAdmin: false,
-    fetchDataObject: jest.fn().mockResolvedValue({ [DATA_KEY]: worldData }),
+    fetchDataObject: jest.fn(),
     setDataObject: jest.fn().mockResolvedValue({}),
     updateDataObject: jest.fn().mockResolvedValue({}),
+    fetchInventoryItems: jest.fn().mockResolvedValue(undefined),
+    inventoryItems: [],
+    grantInventoryItem: jest.fn().mockResolvedValue({}),
+    fireToast: jest.fn().mockResolvedValue({}),
   };
-  mockGetVisitor.mockResolvedValue({ visitor, visitorInventory: {} });
+  mockGetVisitor.mockResolvedValue({ visitor, dataObject: { [DATA_KEY]: worldData, ...extra }, visitorInventory: {} });
   return visitor;
+};
+
+const mockAsset = (dataObject: object = { leaderboard: {}, timedLeaderboard: {}, oneshotLeaderboard: {} }) => {
+  const asset = { dataObject, fetchDataObject: jest.fn(), updateDataObject: jest.fn().mockResolvedValue({}) };
+  mockGetDroppedAsset.mockResolvedValue(asset);
+  return asset;
 };
 
 const makeApp = () => {
@@ -85,60 +102,133 @@ describe("wordquest utils", () => {
 describe("wordquest routes", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  test("GET /game-state?game=wordquest starts today's puzzle without touching other games' data", async () => {
+  test("GET /game-state?game=wordquest saves a new day's puzzle under its own dot-path only", async () => {
     const wordhunt = { game: { gameId: "wh-1" }, stats: { gamesPlayed: 3 } };
     const visitor = mockVisitor({ dateStarted: 1, wordhunt });
 
-    const res = await request(makeApp()).get("/api/game-state").query({ ...baseCreds, game: "wordquest" });
+    const res = await request(makeApp())
+      .get("/api/game-state")
+      .query({ ...baseCreds, game: "wordquest" });
 
     expect(res.status).toBe(200);
-    expect(res.body.success).toBe(true);
-    expect(res.body.data).toMatchObject({ guesses: [], status: "playing", maxGuesses: 6, wordLength: 5 });
+    expect(res.body.data).toMatchObject({
+      guesses: [],
+      status: "playing",
+      maxGuesses: 6,
+      wordLength: 5,
+      isAdmin: false,
+    });
+    expect(res.body.data.badges).toHaveProperty("First Win");
     // The answer is never sent while the game is in progress.
     expect(res.body.data).not.toHaveProperty("targetWord");
+    // No shared asset fetch or extra visitor load: one getVisitor (with details for isAdmin, plus badges)
+    expect(mockGetVisitor).toHaveBeenCalledTimes(1);
+    expect(mockGetVisitor).toHaveBeenCalledWith(expect.anything(), true, { includeInventory: true });
+    expect(mockGetDroppedAsset).not.toHaveBeenCalled();
+    expect(visitor.fetchDataObject).not.toHaveBeenCalled();
 
-    // WordQuest rewrites the shared per-world key, so it must carry Word Hunt's game and stats over unchanged.
-    expect(visitor.setDataObject).not.toHaveBeenCalled();
+    // Only the wordquest path is written, so Word Hunt's data can't be overwritten
     expect(visitor.updateDataObject).toHaveBeenCalledTimes(1);
     const [update] = visitor.updateDataObject.mock.calls[0];
-    expect(Object.keys(update)).toEqual([DATA_KEY]);
-    expect(update[DATA_KEY]).toMatchObject({ dateStarted: 1, wordhunt });
-    expect(update[DATA_KEY].wordquest).toMatchObject({ date: getTodayDateString(), targetWord: "CRANE", status: "playing" });
+    expect(Object.keys(update)).toEqual([WORDQUEST_PATH]);
+    expect(update[WORDQUEST_PATH]).toMatchObject({ date: getTodayDateString(), status: "playing" });
   });
 
   test("GET /game-state?game=wordquest returns a game already started today without saving", async () => {
     const visitor = mockVisitor({
-      wordquest: { date: getTodayDateString(), targetWord: "CRANE", guesses: [], status: "playing", stats: makeStats() },
+      wordquest: {
+        date: getTodayDateString(),
+        targetWord: "CRANE",
+        guesses: [],
+        status: "playing",
+        stats: makeStats(),
+      },
     });
 
-    const res = await request(makeApp()).get("/api/game-state").query({ ...baseCreds, game: "wordquest" });
+    const res = await request(makeApp())
+      .get("/api/game-state")
+      .query({ ...baseCreds, game: "wordquest" });
 
     expect(res.status).toBe(200);
     expect(visitor.updateDataObject).not.toHaveBeenCalled();
   });
 
-  test("POST /wordquest/guess records a win, reveals the answer, and keeps Word Hunt's data", async () => {
-    const wordhunt = { game: { gameId: "wh-1" } };
+  test("POST /wordquest/guess saves a normal guess with one write and no extra reads", async () => {
     const visitor = mockVisitor({
-      wordhunt,
-      wordquest: { date: getTodayDateString(), targetWord: "CRANE", guesses: [], status: "playing", stats: makeStats() },
+      wordquest: {
+        date: getTodayDateString(),
+        targetWord: "CRANE",
+        guesses: [],
+        status: "playing",
+        stats: makeStats(),
+      },
     });
+
+    const res = await request(makeApp()).post("/api/wordquest/guess").query(baseCreds).send({ guess: "slate" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ status: "playing" });
+    expect(res.body.data).not.toHaveProperty("targetWord");
+    // Visitor.create (no details) for a guess, and the data object from getVisitor
+    expect(mockGetVisitor).toHaveBeenCalledWith(expect.anything(), false, { includeInventory: false });
+    expect(visitor.fetchDataObject).not.toHaveBeenCalled();
+    expect(visitor.updateDataObject).toHaveBeenCalledTimes(1);
+    const [update, options] = visitor.updateDataObject.mock.calls[0];
+    expect(Object.keys(update)).toEqual([WORDQUEST_PATH]);
+    // The first guess's "starts" analytics ride on the same write
+    expect(options.analytics.map((a: any) => a.analyticName)).toEqual(["starts", "dailyStarts"]);
+    expect(mockGetDroppedAsset).not.toHaveBeenCalled();
+  });
+
+  test("POST /wordquest/guess that wins grants badges, saves once with all analytics, and returns the badges", async () => {
+    const visitor = mockVisitor({
+      wordhunt: { game: { gameId: "wh-1" } },
+      wordquest: {
+        date: getTodayDateString(),
+        targetWord: "CRANE",
+        guesses: [],
+        status: "playing",
+        stats: makeStats(),
+      },
+    });
+    const asset = mockAsset();
 
     const res = await request(makeApp()).post("/api/wordquest/guess").query(baseCreds).send({ guess: "crane" });
 
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ status: "won", targetWord: "CRANE" });
     expect(res.body.data.stats).toMatchObject({ gamesPlayed: 1, gamesWon: 1, currentStreak: 1 });
+    expect(res.body.data.visitorInventory.badges).toHaveProperty("First Win");
+    expect(visitor.grantInventoryItem).toHaveBeenCalledTimes(1);
 
-    const [update] = visitor.updateDataObject.mock.calls[0];
-    expect(Object.keys(update)).toEqual([DATA_KEY]);
-    expect(update[DATA_KEY].wordhunt).toEqual(wordhunt);
-    expect(update[DATA_KEY].wordquest).toMatchObject({ status: "won" });
+    expect(visitor.updateDataObject).toHaveBeenCalledTimes(1);
+    const [update, options] = visitor.updateDataObject.mock.calls[0];
+    expect(Object.keys(update)).toEqual([WORDQUEST_PATH]);
+    expect(update[WORDQUEST_PATH]).toMatchObject({ status: "won" });
+    expect(options.analytics.map((a: any) => a.analyticName)).toEqual([
+      "starts",
+      "dailyStarts",
+      "completions",
+      "dailyCompletions",
+      "wins",
+      "dailyWins",
+      "badgesAwarded",
+    ]);
+
+    // Leaderboard: this player's entry only, using the data object getDroppedAsset already loaded
+    expect(asset.fetchDataObject).not.toHaveBeenCalled();
+    expect(asset.updateDataObject).toHaveBeenCalledWith({ "leaderboard.p1": "Ann|1|1" }, {});
   });
 
   test("POST /wordquest/guess rejects words that aren't in the word bank", async () => {
     const visitor = mockVisitor({
-      wordquest: { date: getTodayDateString(), targetWord: "CRANE", guesses: [], status: "playing", stats: makeStats() },
+      wordquest: {
+        date: getTodayDateString(),
+        targetWord: "CRANE",
+        guesses: [],
+        status: "playing",
+        stats: makeStats(),
+      },
     });
 
     const res = await request(makeApp()).post("/api/wordquest/guess").query(baseCreds).send({ guess: "QQQQQ" });
@@ -146,5 +236,68 @@ describe("wordquest routes", () => {
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ success: false, error: "Not a valid word." });
     expect(visitor.updateDataObject).not.toHaveBeenCalled();
+  });
+
+  test("POST /wordquest/challenge/guess that ends a run saves it once and records the board without reading it back", async () => {
+    const run = {
+      mode: "oneshot",
+      date: getTodayDateString(),
+      words: ["CRANE", "SLATE", "TRACE"],
+      wordIndex: 2,
+      guesses: [[{ guess: "CRANE", feedback: [] }], [{ guess: "SLATE", feedback: [] }], []],
+      solved: [true, true, false],
+      status: "playing",
+      startedAt: Date.now() - 1000,
+      endsAt: null,
+      finishedAt: null,
+    };
+    const visitor = mockVisitor({}, { [`${DATA_KEY}-challenge-oneshot`]: JSON.stringify(run) });
+    const asset = mockAsset();
+
+    const res = await request(makeApp())
+      .post("/api/wordquest/challenge/guess")
+      .query(baseCreds)
+      .send({ mode: "oneshot", guess: "trace" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ status: "complete", words: ["CRANE", "SLATE", "TRACE"] });
+    expect(res.body.data).toHaveProperty("visitorInventory");
+
+    expect(visitor.updateDataObject).toHaveBeenCalledTimes(1);
+    const [update, options] = visitor.updateDataObject.mock.calls[0];
+    expect(JSON.parse(update[`${DATA_KEY}-challenge-oneshot`]).status).toBe("complete");
+    expect(options.analytics.map((a: any) => a.analyticName)).toEqual(
+      expect.arrayContaining(["completions", "oneshotCompletions", "wins", "oneshotWins"]),
+    );
+
+    expect(asset.updateDataObject).toHaveBeenCalledTimes(1);
+    expect(asset.updateDataObject).toHaveBeenCalledWith({ "oneshotLeaderboard.p1": "Ann|3|3||1" }, {});
+    expect(asset.fetchDataObject).not.toHaveBeenCalled();
+  });
+
+  test("GET /game-state?game=wordquest&mode=timed finishes a run whose clock ran out and records it", async () => {
+    const run = {
+      mode: "timed",
+      date: getTodayDateString(),
+      words: ["CRANE", "SLATE", "TRACE"],
+      wordIndex: 1,
+      guesses: [[{ guess: "CRANE", feedback: [] }], [], []],
+      solved: [true, false, false],
+      status: "playing",
+      startedAt: Date.now() - 200_000,
+      endsAt: Date.now() - 10_000,
+      finishedAt: null,
+    };
+    const visitor = mockVisitor({}, { [`${DATA_KEY}-challenge-timed`]: JSON.stringify(run) });
+    const asset = mockAsset();
+
+    const res = await request(makeApp())
+      .get("/api/game-state")
+      .query({ ...baseCreds, game: "wordquest", mode: "timed" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ status: "timeout" });
+    expect(visitor.updateDataObject).toHaveBeenCalledTimes(1);
+    expect(asset.updateDataObject).toHaveBeenCalledWith({ "timedLeaderboard.p1": "Ann|1|1|0|1" }, {});
   });
 });

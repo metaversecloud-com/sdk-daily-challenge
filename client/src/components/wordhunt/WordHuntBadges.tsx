@@ -159,7 +159,11 @@ export const WordHuntBadges = ({ refreshKey }: WordHuntBadgesProps) => {
                           onBlur={() => setDismissedTipSlug(null)}
                           onKeyDown={(event) => event.key === "Escape" && setDismissedTipSlug(badge.slug)}
                         >
-                          <img src={badge.image} alt="" width={88} height={88} />
+                          {badge.image ? (
+                            <img src={badge.image} alt="" width={88} height={88} />
+                          ) : (
+                            <span className="wh-badge-placeholder" aria-hidden="true" />
+                          )}
                           <span className="wh-badge-name">{badge.name}</span>
                           {/* Earned/locked is read from the tooltip (aria-describedby); this adds the mode. */}
                           <span className="sr-only">, {MODE_NAMES[badge.mode]} badge</span>

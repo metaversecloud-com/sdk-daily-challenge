@@ -1,11 +1,7 @@
 import { useEffect, useState } from "react";
 import { backendAPI } from "@/utils";
-import {
-  AnswerListData,
-  getCachedAnswerList,
-  loadAnswerList,
-  setCachedAnswerList,
-} from "./answerListCache";
+import { AnswerListData, getCachedAnswerList, loadAnswerList, setCachedAnswerList } from "./answerListCache";
+import { ErrorType } from "@/context/types";
 
 interface Rejected {
   word: string;
@@ -49,10 +45,10 @@ export const WordQuestAnswerAdmin = () => {
       setRejected(skipped);
       setIsError(false);
       setMessage(`Saved ${count} words from ${fileName}.`);
-    } catch (err: any) {
+    } catch (err) {
       setIsError(true);
-      setMessage(err?.response?.data?.error || "Upload failed.");
-      setRejected(err?.response?.data?.rejected || []);
+      setMessage((err as ErrorType)?.response?.data?.error?.message || "Upload failed.");
+      setRejected((err as ErrorType)?.response?.data?.rejected || []);
     } finally {
       setBusy(false);
     }
@@ -87,7 +83,9 @@ export const WordQuestAnswerAdmin = () => {
 
   return (
     <section className="flex flex-col gap-3 my-4" aria-labelledby="answer-admin-heading">
-      <h3 className="h4" id="answer-admin-heading">Answer list</h3>
+      <h3 className="h4" id="answer-admin-heading">
+        Answer list
+      </h3>
       <p className="p3">
         {customCount > 0
           ? `Using custom list: ${data.fileName ?? "uploaded file"} (${customCount} words).`
@@ -95,7 +93,9 @@ export const WordQuestAnswerAdmin = () => {
         Max {data.cap} words. Every word must be in the word bank.
       </p>
 
-      <label className="label" htmlFor="answer-csv">Upload CSV</label>
+      <label className="label" htmlFor="answer-csv">
+        Upload CSV
+      </label>
       <input
         id="answer-csv"
         className="input"
@@ -115,7 +115,9 @@ export const WordQuestAnswerAdmin = () => {
           <summary>{rejected.length} words skipped</summary>
           <ul>
             {rejected.map((r, i) => (
-              <li key={i}>{r.word}: {r.reason}</li>
+              <li key={i}>
+                {r.word}: {r.reason}
+              </li>
             ))}
           </ul>
         </details>

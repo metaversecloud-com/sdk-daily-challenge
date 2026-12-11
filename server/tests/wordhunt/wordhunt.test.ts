@@ -11,10 +11,7 @@ import { clearGameCache, fromStoredGame, toStoredGame } from "../../wordhunt/uti
 jest.mock("@utils/index.js", () => ({
   errorHandler: jest.fn(({ error, res }: any) => res?.status(500).json({ success: false, error: String(error) })),
   getCredentials: jest.fn((query: any) => ({ ...query, visitorId: Number(query.visitorId) })),
-  // Used by the shared /game-state controller
-  getDroppedAsset: jest.fn().mockResolvedValue({ position: { x: 0, y: 0 } }),
   getVisitor: (...args: any[]) => require("@utils/getVisitor.js").getVisitor(...args),
-  World: { create: jest.fn(() => ({ triggerParticle: jest.fn().mockResolvedValue({}) })) },
 }));
 
 // Granting badges needs the Topia ecosystem inventory; which badges are earned is covered by badges.test.ts.
@@ -25,7 +22,8 @@ jest.mock("../../wordhunt/utils/grantBadges.js", () => ({ grantBadges: jest.fn()
 let mockVisitorForSave: any;
 const mockAnalyticsAsset = { incrementDataObjectValue: jest.fn().mockResolvedValue({}) };
 jest.mock("@utils/topiaInit.js", () => ({
-  Visitor: { create: jest.fn(() => mockVisitorForSave) },
+  // Visitor.get is only used for admin checks
+  Visitor: { create: jest.fn(() => mockVisitorForSave), get: jest.fn(async () => mockVisitorForSave) },
   DroppedAsset: { create: jest.fn(() => mockAnalyticsAsset) },
 }));
 
@@ -38,6 +36,7 @@ jest.mock("@utils/droppedAssets/getDroppedAsset.js", () => ({
 }));
 
 const { getVisitor: mockGetVisitor } = jest.mocked(require("@utils/getVisitor.js"));
+const { Visitor: mockTopiaVisitor } = jest.mocked(require("@utils/topiaInit.js"));
 const { getDroppedAsset: mockGetDroppedAsset } = jest.mocked(require("@utils/droppedAssets/getDroppedAsset.js"));
 
 const baseCreds = {
@@ -77,7 +76,7 @@ const mockVisitorWithGame = (game: object | null, { isAdmin = false, replayDate 
     fetchDataObject: jest.fn(),
     updateDataObject: jest.fn().mockResolvedValue({}),
   };
-  mockGetVisitor.mockResolvedValue({ visitor, visitorInventory: {} });
+  mockGetVisitor.mockResolvedValue({ visitor, dataObject: visitor.dataObject, visitorInventory: {} });
   mockVisitorForSave = visitor;
   return visitor;
 };
@@ -214,7 +213,11 @@ describe("wordhunt routes", () => {
     expect(game.board.tiles).toEqual(res.body.data.board.tiles);
     expect(visitor.updateDataObject).toHaveBeenCalledWith(
       { [`${DATA_KEY}.wordhunt.game`]: toStoredGame(game) },
-      { analytics: [expect.objectContaining({ analyticName: "starts", uniqueKey: expect.stringContaining(game.gameId) })] },
+      {
+        analytics: [
+          expect.objectContaining({ analyticName: "starts", uniqueKey: expect.stringContaining(game.gameId) }),
+        ],
+      },
     );
     // Saved with found words as a map, so each word can be saved on its own.
     expect(visitor.updateDataObject.mock.calls[0][0][`${DATA_KEY}.wordhunt.game`].found).toEqual({});
@@ -263,8 +266,12 @@ describe("wordhunt routes", () => {
   });
 
   test("GET /game-state?game=wordhunt (what the client calls) includes the word of the day once today's game ended", async () => {
-    mockVisitorWithGame(makeGame({ board: { ...testBoard, date: getBoardDate() }, endedAt: Date.now(), endReason: "quit" }));
-    const res = await request(makeApp()).get("/api/game-state").query({ ...baseCreds, game: "wordhunt" });
+    mockVisitorWithGame(
+      makeGame({ board: { ...testBoard, date: getBoardDate() }, endedAt: Date.now(), endReason: "quit" }),
+    );
+    const res = await request(makeApp())
+      .get("/api/game-state")
+      .query({ ...baseCreds, game: "wordhunt" });
 
     expect(res.status).toBe(200);
     expect(res.body.data.wordOfTheDay).toEqual(getWordOfTheDay());
@@ -328,7 +335,10 @@ describe("wordhunt routes", () => {
   test("POST /wordhunt/submit-word skips loading the game after the first word (one Topia request per word)", async () => {
     const visitor = mockVisitorWithGame(makeGame());
     const app = makeApp();
-    await request(app).post("/api/wordhunt/submit-word").query(baseCreds).send({ gameId: "game-1", path: [0, 1, 2] });
+    await request(app)
+      .post("/api/wordhunt/submit-word")
+      .query(baseCreds)
+      .send({ gameId: "game-1", path: [0, 1, 2] });
     const second = await request(app)
       .post("/api/wordhunt/submit-word")
       .query(baseCreds)
@@ -364,7 +374,10 @@ describe("wordhunt routes", () => {
       .send({ gameId: "game-1", path: [0, 1, 2] });
     expect(failed.status).toBe(500);
 
-    const retry = await request(app).post("/api/wordhunt/submit-word").query(baseCreds).send({ gameId: "game-1", path: [0, 1, 2] });
+    const retry = await request(app)
+      .post("/api/wordhunt/submit-word")
+      .query(baseCreds)
+      .send({ gameId: "game-1", path: [0, 1, 2] });
     expect(retry.body.data).toMatchObject({ result: "valid", word: "cat" });
     expect(retry.body.data.game.score).toBe(200);
   });
@@ -488,16 +501,19 @@ describe("wordhunt admin tools", () => {
     return asset;
   };
 
-  test.each(["clear-leaderboard", "reset-play"])("POST /wordhunt/admin/%s is refused for non-admins", async (action) => {
-    const visitor = mockVisitorWithGame(makeGame());
-    const asset = mockAsset();
-    const res = await request(makeApp()).post(`/api/wordhunt/admin/${action}`).query(baseCreds);
+  test.each(["clear-leaderboard", "reset-play"])(
+    "POST /wordhunt/admin/%s is refused for non-admins",
+    async (action) => {
+      const visitor = mockVisitorWithGame(makeGame());
+      const asset = mockAsset();
+      const res = await request(makeApp()).post(`/api/wordhunt/admin/${action}`).query(baseCreds);
 
-    expect(res.status).toBe(403);
-    expect(res.body).toEqual({ success: false, error: "Only world admins can do that." });
-    expect(visitor.updateDataObject).not.toHaveBeenCalled();
-    expect(asset.updateDataObject).not.toHaveBeenCalled();
-  });
+      expect(res.status).toBe(403);
+      expect(res.body).toEqual({ success: false, error: "Only world admins can do that." });
+      expect(visitor.updateDataObject).not.toHaveBeenCalled();
+      expect(asset.updateDataObject).not.toHaveBeenCalled();
+    },
+  );
 
   test("POST /wordhunt/admin/clear-leaderboard empties today's leaderboard", async () => {
     mockVisitorWithGame(null, { isAdmin: true });
@@ -508,8 +524,9 @@ describe("wordhunt admin tools", () => {
     // Both modes' leaderboards.
     const empty = { date: getBoardDate(), scores: {} };
     expect(asset.updateDataObject).toHaveBeenCalledWith({ dailyLeaderboard: empty, goldenDailyLeaderboard: empty }, {});
-    // Admin status is checked with Topia (Visitor.get), not taken from the request.
-    expect(mockGetVisitor).toHaveBeenCalledWith(expect.anything(), true, { includeInventory: false });
+    // Admin status is checked with Topia (Visitor.get only, no data object or inventory), not taken from the request.
+    expect(mockTopiaVisitor.get).toHaveBeenCalledWith(1, "my-world", expect.anything());
+    expect(mockGetVisitor).not.toHaveBeenCalled();
   });
 
   test("POST /wordhunt/admin/reset-play deletes only the admin's game for today", async () => {
@@ -543,7 +560,10 @@ describe("wordhunt admin tools", () => {
     mockVisitorWithGame(makeGame(), { isAdmin: true });
     const app = makeApp();
     // Puts the game in the server's in-memory cache.
-    await request(app).post("/api/wordhunt/submit-word").query(baseCreds).send({ gameId: "game-1", path: [0, 1, 2] });
+    await request(app)
+      .post("/api/wordhunt/submit-word")
+      .query(baseCreds)
+      .send({ gameId: "game-1", path: [0, 1, 2] });
 
     await request(app).post("/api/wordhunt/admin/reset-play").query(baseCreds);
     mockVisitorWithGame(null, { isAdmin: true }); // the saved game is gone now
@@ -565,7 +585,9 @@ describe("wordhunt analytics", () => {
   // Recording runs in the background, so let it finish before checking.
   const flushBackgroundWork = () => new Promise((resolve) => setImmediate(resolve));
   const incrementedCounters = () =>
-    Object.fromEntries(mockAnalyticsAsset.incrementDataObjectValue.mock.calls.map(([path, amount]: any[]) => [path, amount]));
+    Object.fromEntries(
+      mockAnalyticsAsset.incrementDataObjectValue.mock.calls.map(([path, amount]: any[]) => [path, amount]),
+    );
 
   test("starting a game counts it for today's board", async () => {
     mockVisitorWithGame(null);
@@ -581,7 +603,9 @@ describe("wordhunt analytics", () => {
       { word: "cat", points: 200 },
     ];
     const startedAt = Date.now() - 45_000;
-    const visitor = mockVisitorWithGame(makeGame({ board: { ...testBoard, date: "2026-01-01" }, startedAt, foundWords }));
+    const visitor = mockVisitorWithGame(
+      makeGame({ board: { ...testBoard, date: "2026-01-01" }, startedAt, foundWords }),
+    );
     await request(makeApp())
       .post("/api/wordhunt/end")
       .query({ ...baseCreds, profileId: "p1" })
@@ -596,7 +620,9 @@ describe("wordhunt analytics", () => {
     expect(events.pointsScored).toMatchObject({ incrementBy: 1400 });
     expect(events.longWordsFound).toMatchObject({ incrementBy: 1 });
     // One "badgesAwarded" per new badge: the first game, and a 7+ letter word.
-    const badgeKeys = options.analytics.filter((event: any) => event.analyticName === "badgesAwarded").map((event: any) => event.uniqueKey);
+    const badgeKeys = options.analytics
+      .filter((event: any) => event.analyticName === "badgesAwarded")
+      .map((event: any) => event.uniqueKey);
     expect(badgeKeys.sort()).toEqual(["p1-Amateur Hunter", "p1-Big Word Hunter"]);
 
     const counters = incrementedCounters();
@@ -631,10 +657,14 @@ describe("wordhunt analytics", () => {
     const today = getBoardDate();
     mockGetDroppedAsset.mockResolvedValue({
       dataObject: {
-        wordHuntAnalytics: { [today]: { gamesStarted: 4, gamesCompleted: 3, gamesTimedOut: 3, wordsFound: 30, pointsScored: 9000 } },
+        wordHuntAnalytics: {
+          [today]: { gamesStarted: 4, gamesCompleted: 3, gamesTimedOut: 3, wordsFound: 30, pointsScored: 9000 },
+        },
       },
     });
-    const res = await request(makeApp()).get("/api/wordhunt/admin/analytics").query({ ...baseCreds, days: 3 });
+    const res = await request(makeApp())
+      .get("/api/wordhunt/admin/analytics")
+      .query({ ...baseCreds, days: 3 });
 
     expect(res.status).toBe(200);
     expect(res.body.data.days).toHaveLength(3);
@@ -653,7 +683,9 @@ describe("wordhunt analytics", () => {
     mockGetDroppedAsset.mockResolvedValue({ dataObject: {} });
     const app = makeApp();
     const byDefault = await request(app).get("/api/wordhunt/admin/analytics").query(baseCreds);
-    const tooMany = await request(app).get("/api/wordhunt/admin/analytics").query({ ...baseCreds, days: 1000 });
+    const tooMany = await request(app)
+      .get("/api/wordhunt/admin/analytics")
+      .query({ ...baseCreds, days: 1000 });
 
     expect(byDefault.body.data.days).toHaveLength(7);
     expect(tooMany.body.data.days).toHaveLength(90);
@@ -668,7 +700,10 @@ describe("wordhunt analytics", () => {
     expect(visitor.updateDataObject).toHaveBeenCalledWith({ [`${DATA_KEY}.wordhunt.game`]: expect.anything() }, {});
 
     mockVisitorWithGame(started.body.data.game, { isAdmin: true, replayDate: getBoardDate() });
-    const ended = await request(app).post("/api/wordhunt/end").query(baseCreds).send({ gameId: started.body.data.game.gameId });
+    const ended = await request(app)
+      .post("/api/wordhunt/end")
+      .query(baseCreds)
+      .send({ gameId: started.body.data.game.gameId });
     await flushBackgroundWork();
 
     expect(ended.body.data.game.endedAt).not.toBeNull();
@@ -696,7 +731,8 @@ describe("wordhunt golden letter mode", () => {
   const flush = () => new Promise((resolve) => setImmediate(resolve));
   // Board row 0 is C A T S E and row 1 B C D F G, so "cat"/"cats" have the golden letter T and "cab" doesn't.
   const goldenBoard = { ...testBoard, goldenLetter: "t", goals: { bronze: 1000, silver: 2000, gold: 3000 } };
-  const goldenGame = (overrides: object = {}) => makeGame({ mode: "golden", goldenStreak: 0, board: goldenBoard, ...overrides });
+  const goldenGame = (overrides: object = {}) =>
+    makeGame({ mode: "golden", goldenStreak: 0, board: goldenBoard, ...overrides });
   // Golden data lives under `.wordhunt.golden` on the visitor data object.
   const mockGoldenVisitor = (game: object | null, extra: object = {}) => {
     const visitor = {
@@ -705,22 +741,29 @@ describe("wordhunt golden letter mode", () => {
       fetchDataObject: jest.fn(),
       updateDataObject: jest.fn().mockResolvedValue({}),
     };
-    mockGetVisitor.mockResolvedValue({ visitor, visitorInventory: {} });
+    mockGetVisitor.mockResolvedValue({ visitor, dataObject: visitor.dataObject, visitorInventory: {} });
     mockVisitorForSave = visitor;
     return visitor;
   };
   const submit = (app: express.Express, path: number[]) =>
-    request(app).post("/api/wordhunt/submit-word").query({ ...baseCreds, mode: "golden" }).send({ gameId: "game-1", path });
+    request(app)
+      .post("/api/wordhunt/submit-word")
+      .query({ ...baseCreds, mode: "golden" })
+      .send({ gameId: "game-1", path });
 
   test("an unknown mode is refused", async () => {
     mockVisitorWithGame(null);
-    const res = await request(makeApp()).post("/api/wordhunt/start").query({ ...baseCreds, mode: "turbo" });
+    const res = await request(makeApp())
+      .post("/api/wordhunt/start")
+      .query({ ...baseCreds, mode: "turbo" });
     expect(res.status).toBe(400);
   });
 
   test("starting a golden game uses the golden board and saves it separately from classic", async () => {
     const visitor = mockGoldenVisitor(null);
-    const res = await request(makeApp()).post("/api/wordhunt/start").query({ ...baseCreds, mode: "golden" });
+    const res = await request(makeApp())
+      .post("/api/wordhunt/start")
+      .query({ ...baseCreds, mode: "golden" });
     await flush();
 
     const { game, board, mode, modes } = res.body.data;
@@ -738,7 +781,9 @@ describe("wordhunt golden letter mode", () => {
   });
 
   const incrementedGolden = () =>
-    Object.fromEntries(mockAnalyticsAsset.incrementDataObjectValue.mock.calls.map(([path, amount]: any[]) => [path, amount]));
+    Object.fromEntries(
+      mockAnalyticsAsset.incrementDataObjectValue.mock.calls.map(([path, amount]: any[]) => [path, amount]),
+    );
 
   test("golden words score double with a streak bonus; a non-golden word resets the streak", async () => {
     const visitor = mockGoldenVisitor(goldenGame());
@@ -748,7 +793,13 @@ describe("wordhunt golden letter mode", () => {
     const second = await submit(app, [0, 1, 2, 3]); // cats: 400 x 2.5 (second golden word in a row)
     const plain = await submit(app, [0, 1, 5]); // cab: no T, 200, streak resets
 
-    expect(first.body.data).toMatchObject({ result: "valid", word: "cat", points: 400, multiplier: 2, goldenStreak: 1 });
+    expect(first.body.data).toMatchObject({
+      result: "valid",
+      word: "cat",
+      points: 400,
+      multiplier: 2,
+      goldenStreak: 1,
+    });
     expect(second.body.data).toMatchObject({ points: 1000, multiplier: 2.5, goldenStreak: 2 });
     expect(plain.body.data).toMatchObject({ points: 200, multiplier: 1, goldenStreak: 0 });
     expect(plain.body.data.game.score).toBe(1600);
@@ -765,11 +816,23 @@ describe("wordhunt golden letter mode", () => {
   });
 
   test("finishing a golden game only updates the golden bests, and uses the golden leaderboard", async () => {
-    const foundWords = [{ word: "cats", points: 1000 }, { word: "cat", points: 400 }, { word: "cab", points: 200 }];
-    const classicStats = { gamesPlayed: 3, totalScore: 900, bestScore: 500, streak: { current: 1, best: 2, lastDate: "2026-01-01" } };
-    const visitor = mockGoldenVisitor(goldenGame({ board: { ...goldenBoard, date: getBoardDate() }, foundWords, goldenBestStreak: 2 }), {
-      stats: classicStats,
-    });
+    const foundWords = [
+      { word: "cats", points: 1000 },
+      { word: "cat", points: 400 },
+      { word: "cab", points: 200 },
+    ];
+    const classicStats = {
+      gamesPlayed: 3,
+      totalScore: 900,
+      bestScore: 500,
+      streak: { current: 1, best: 2, lastDate: "2026-01-01" },
+    };
+    const visitor = mockGoldenVisitor(
+      goldenGame({ board: { ...goldenBoard, date: getBoardDate() }, foundWords, goldenBestStreak: 2 }),
+      {
+        stats: classicStats,
+      },
+    );
     const asset = { dataObject: {}, updateDataObject: jest.fn().mockResolvedValue({}) };
     mockGetDroppedAsset.mockResolvedValue(asset);
 
@@ -803,13 +866,23 @@ describe("wordhunt golden letter mode", () => {
     );
     const counters = incrementedGolden();
     const day = `wordHuntGoldenAnalytics.${getBoardDate()}`;
-    expect(counters).toMatchObject({ [`${day}.gamesCompleted`]: 1, [`${day}.goldenLetterWordsFound`]: 2, [`${day}.goalsBronze`]: 1 });
+    expect(counters).toMatchObject({
+      [`${day}.gamesCompleted`]: 1,
+      [`${day}.goldenLetterWordsFound`]: 2,
+      [`${day}.goalsBronze`]: 1,
+    });
   });
 
   test("GET /game-state reports both modes, so the start screen can show each one", async () => {
-    const finishedClassic = makeGame({ board: { ...testBoard, date: getBoardDate() }, endedAt: Date.now(), endReason: "quit" });
+    const finishedClassic = makeGame({
+      board: { ...testBoard, date: getBoardDate() },
+      endedAt: Date.now(),
+      endReason: "quit",
+    });
     mockGoldenVisitor(goldenGame({ board: { ...goldenBoard, date: getBoardDate() } }), { game: finishedClassic });
-    const res = await request(makeApp()).get("/api/wordhunt/game-state").query({ ...baseCreds, mode: "golden" });
+    const res = await request(makeApp())
+      .get("/api/wordhunt/game-state")
+      .query({ ...baseCreds, mode: "golden" });
 
     expect(res.body.data.modes).toEqual({ classic: "finished", golden: "in_progress" });
     expect(res.body.data.game.mode).toBe("golden");
@@ -825,18 +898,28 @@ describe("wordhunt golden letter mode", () => {
     });
     const app = makeApp();
     const classic = await request(app).get("/api/wordhunt/leaderboard").query(baseCreds);
-    const golden = await request(app).get("/api/wordhunt/leaderboard").query({ ...baseCreds, mode: "golden" });
+    const golden = await request(app)
+      .get("/api/wordhunt/leaderboard")
+      .query({ ...baseCreds, mode: "golden" });
 
     expect(classic.body.data.entries.map((entry: any) => entry.name)).toEqual(["Ann"]);
     expect(golden.body.data.entries.map((entry: any) => entry.name)).toEqual(["Bob"]);
   });
 
   test("finishing a golden game can earn the golden badges", async () => {
-    const tenGolden = ["cat", "cats", "act", "acts", "tab", "bat", "tabs", "bats", "scat", "tact"].map((word) => ({ word, points: 400 }));
-    mockGoldenVisitor(goldenGame({ board: { ...goldenBoard, date: getBoardDate() }, foundWords: tenGolden, goldenBestStreak: 6 }));
+    const tenGolden = ["cat", "cats", "act", "acts", "tab", "bat", "tabs", "bats", "scat", "tact"].map((word) => ({
+      word,
+      points: 400,
+    }));
+    mockGoldenVisitor(
+      goldenGame({ board: { ...goldenBoard, date: getBoardDate() }, foundWords: tenGolden, goldenBestStreak: 6 }),
+    );
     mockGetDroppedAsset.mockResolvedValue({ dataObject: {}, updateDataObject: jest.fn().mockResolvedValue({}) });
 
-    const res = await request(makeApp()).post("/api/wordhunt/end").query({ ...baseCreds, mode: "golden" }).send({ gameId: "game-1" });
+    const res = await request(makeApp())
+      .post("/api/wordhunt/end")
+      .query({ ...baseCreds, mode: "golden" })
+      .send({ gameId: "game-1" });
     expect(res.body.data.newBadges).toEqual(["Gold Rush!", "Midas Touch"]);
   });
 
@@ -846,12 +929,16 @@ describe("wordhunt golden letter mode", () => {
     mockGetDroppedAsset.mockResolvedValue({
       dataObject: {
         wordHuntAnalytics: { [today]: { gamesStarted: 4, gamesCompleted: 4, wordsFound: 40 } },
-        wordHuntGoldenAnalytics: { [today]: { gamesStarted: 2, gamesCompleted: 1, wordsFound: 20, goldenLetterWordsFound: 6 } },
+        wordHuntGoldenAnalytics: {
+          [today]: { gamesStarted: 2, gamesCompleted: 1, wordsFound: 20, goldenLetterWordsFound: 6 },
+        },
       },
     });
     const app = makeApp();
     const get = (mode?: string) =>
-      request(app).get("/api/wordhunt/admin/analytics").query({ ...baseCreds, days: 1, ...(mode && { mode }) });
+      request(app)
+        .get("/api/wordhunt/admin/analytics")
+        .query({ ...baseCreds, days: 1, ...(mode && { mode }) });
 
     expect((await get()).body.data.totals).toMatchObject({ gamesStarted: 6, gamesCompleted: 5, averageWordsFound: 12 });
     expect((await get("all")).body.data.totals.gamesStarted).toBe(6);
@@ -879,14 +966,17 @@ describe("wordhunt golden letter mode", () => {
 
   test("the shared GET /game-state route (what the client calls) loads the golden board", async () => {
     mockGoldenVisitor(null);
-    const res = await request(makeApp()).get("/api/game-state").query({ ...baseCreds, game: "wordhunt", mode: "golden" });
+    const res = await request(makeApp())
+      .get("/api/game-state")
+      .query({ ...baseCreds, game: "wordhunt", mode: "golden" });
 
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ mode: "golden", modes: { classic: "not_started", golden: "not_started" } });
     expect(res.body.data.board.goldenLetter).toMatch(/^[a-z]$/);
-    const unknown = await request(makeApp()).get("/api/game-state").query({ ...baseCreds, game: "wordhunt", mode: "turbo" });
+    const unknown = await request(makeApp())
+      .get("/api/game-state")
+      .query({ ...baseCreds, game: "wordhunt", mode: "turbo" });
     // Refused. (The real errorHandler answers with the error's 400; this file's errorHandler stub always sends 500.)
     expect(unknown.body.success).toBe(false);
   });
 });
-

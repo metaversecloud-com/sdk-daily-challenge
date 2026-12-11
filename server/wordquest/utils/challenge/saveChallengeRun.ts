@@ -1,20 +1,18 @@
-import { getCredentials, getVisitor } from "@utils/index.js";
-import { getChallengeKey, getWordQuestVisitorData } from "../../controllers/getWordQuestVisitorData.js";
-import type { ChallengeMode, ChallengeRun, WordQuestVisitorData } from "@shared/types/WordQuestTypes.js";
+import { AnalyticType, VisitorInterface } from "@rtsdk/topia";
+import type { ChallengeMode, ChallengeRun } from "@shared/types/WordQuestTypes.js";
+import { Credentials } from "../../../types/index.js";
+import { getChallengeKey } from "../../controllers/getWordQuestVisitorData.js";
 
-type Visitor = Awaited<ReturnType<typeof getWordQuestVisitorData>>["visitor"];
-
+/** Saves a challenge run (one write), with any analytics events attached to that same write. */
 export const saveChallengeRun = async (
-  visitor: Visitor,
-  credentials: ReturnType<typeof getCredentials>,
-  _wordQuestData: WordQuestVisitorData, // no longer needed, kept so callers don't change
+  visitor: VisitorInterface,
+  credentials: Credentials,
   mode: ChallengeMode,
   run: ChallengeRun,
+  analytics: AnalyticType[] = [],
 ) => {
-  const challengeKey = getChallengeKey(credentials, mode);
-  await visitor.updateDataObject({ [challengeKey]: JSON.stringify(run) }, {});
-
-  // TEMP: confirm it stuck
-  const check = (await (await getVisitor(credentials, true)).visitor.fetchDataObject()) as any;
-  console.log("CHALLENGE SAVED?", typeof check?.[challengeKey] === "string");
+  await visitor.updateDataObject(
+    { [getChallengeKey(credentials, mode)]: JSON.stringify(run) },
+    analytics.length ? { analytics } : {},
+  );
 };
