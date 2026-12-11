@@ -1,8 +1,14 @@
 import { Request, Response } from "express";
-import { WordHuntGameStateResponse } from "@shared/types/wordhunt/WordHuntTypes.js";
+import {
+  WORD_HUNT_MODES,
+  WordHuntGameStateResponse,
+  WordHuntMode,
+  WordHuntPageState,
+} from "@shared/wordhunt/WordHuntTypes.js";
 import { errorHandler, getCredentials } from "@utils/index.js";
 import { getDailyBoard } from "../utils/board.js";
 import { resetGame } from "../utils/gameState.js";
+import { getWordHuntModeState } from "../utils/getWordHuntGameState.js";
 import { clearDailyLeaderboard, getDailyLeaderboard } from "../utils/leaderboard.js";
 import { requireAdmin } from "@utils/requireAdmin.js";
 
@@ -33,14 +39,16 @@ export const handleResetWordHuntPlay = async (req: Request, res: Response) => {
 
     const board = getDailyBoard();
     await resetGame(credentials, board.date);
-    // Both modes' games for today were deleted.
-    const data: WordHuntGameStateResponse = {
-      board,
-      game: null,
-      serverTime: Date.now(),
+    // Both modes' games for today were deleted, so the response is the same page state as opening Word Hunt fresh.
+    // Lifetime stats and badges are kept, so the client keeps the badges list it already has.
+    const serverTime = Date.now();
+    const data: Omit<WordHuntPageState, "badges"> = {
+      serverTime,
       isAdmin: true,
-      mode: "classic",
       modes: { classic: "not_started", golden: "not_started" },
+      byMode: Object.fromEntries(
+        WORD_HUNT_MODES.map((mode) => [mode, getWordHuntModeState(mode, null, serverTime)]),
+      ) as Record<WordHuntMode, WordHuntGameStateResponse>,
     };
     return res.json({ success: true, data });
   } catch (error) {

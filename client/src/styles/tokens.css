@@ -2,7 +2,7 @@
  * App design tokens.
  *
  * Define brand colors, surfaces, gradients, shadows, etc. as CSS custom
- * properties here. Consume them in `components.css` and in JSX inline-style
+ * properties here. Consume them in `shared.css`, each game's stylesheet, and in JSX inline-style
  * `style={{ ... }}` only for genuinely dynamic values. Don't hard-code hex
  * values inside individual component classes.
  *
@@ -27,33 +27,31 @@
   box-sizing: border-box;
 }
 
+/* Shared by the game menu and every game (dc- = shared, wh- = Word Hunt only, wq- = WordQuest only) */
+:root {
+  --dc-font: "Inter", "Open Sans", sans-serif;
+
+  --dc-bg: #9dccf2;
+  --dc-panel: #fcf5ee;
+  --dc-panel-hover: #f3e9de;
+  --dc-navy: #1d4a72;
+  --dc-navy-hover: #2b5f8e;
+  --dc-tile-border: #222222;
+  --dc-divider: #e3d9cd;
+  --dc-focus: #0a2540;
+  --dc-error: #a32222;
+  --dc-error-hover: #c33d3d;
+  --dc-success: #17671d;
+
+  --dc-radius-panel: 24px;
+}
+
 /* Word Hunt */
 :root {
-  --wh-font: "Inter", "Open Sans", sans-serif;
-
-  --wh-bg: #9dccf2;
-  --wh-panel: #fcf5ee;
-  --wh-panel-hover: #f3e9de;
-  --wh-navy: #1d4a72;
-  --wh-navy-hover: #2b5f8e;
-  --wh-tile-border: #222222;
   --wh-tile-selected: #f9dc6e;
-  --wh-divider: #e3d9cd;
-  --wh-focus: #0a2540;
-
-  /* Darker than the mock's red/green so text meets WCAG AA (4.5:1) on the light-blue page. */
-  --wh-error: #8f1d1d;
-  --wh-success: #14512a;
-
-  --wh-radius-panel: 24px;
 
   /* Height of everything on the game screen except the board (header, score, word, feedback, padding). */
   --wh-grid-reserved-height: 282px;
-}
-
-/* Game menu (landing page); its other colors come from the Word Hunt tokens above */
-:root {
-  --gm-wordquest-bg: #ffffff;
 }
 
 /*

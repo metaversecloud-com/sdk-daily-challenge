@@ -1,15 +1,7 @@
-import { ActionType, SET_ERROR } from "@/context/types";
+import { ActionType, ErrorType, SET_ERROR } from "@/context/types";
 import { Dispatch } from "react";
 
-export const setErrorMessage = (
-  dispatch: Dispatch<ActionType> | null,
-  error:
-    | string
-    | {
-        message?: string;
-        response?: { data?: { error?: { message?: string }; message?: string } };
-      },
-) => {
+export const setErrorMessage = (dispatch: Dispatch<ActionType> | null, error: string | ErrorType) => {
   console.error(error);
 
   if (!dispatch) return;
@@ -17,7 +9,9 @@ export const setErrorMessage = (
   let message = error;
 
   if (typeof error !== "string") {
-    message = error.response?.data?.error?.message || error.response?.data?.message || error.message || error;
+    const data = error.response?.data;
+    const serverMessage = typeof data?.error === "string" ? data.error : data?.error?.message;
+    message = serverMessage || data?.message || error.message || error;
   }
 
   dispatch({

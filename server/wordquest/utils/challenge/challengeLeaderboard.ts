@@ -1,5 +1,5 @@
 import { errorHandler, getDroppedAsset } from "@utils/index.js";
-import type { ChallengeLeaderboardRow, ChallengeMode, ChallengeRun } from "@shared/types/WordQuestTypes.js";
+import type { ChallengeLeaderboardRow, ChallengeMode, ChallengeRun } from "@shared/wordquest/WordQuestTypes.js";
 import { Credentials } from "../../../types/index.js";
 import { getChallengeScore } from "./challenge.js";
 import { boardKey, isBetter, LeaderboardEntry, parseEntry, serializeEntry, sortEntries } from "./challengeRanking.js";

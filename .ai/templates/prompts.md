@@ -5,6 +5,7 @@ This document contains ideal prompts to give Claude for implementing common SDK 
 ## Badges System
 
 ### Add Complete Badges Feature
+
 ```
 Add a badges system to this app:
 1. Create getBadges utility to fetch ecosystem badges (see sdk-ai-boilerplate examples/badges.md)
@@ -15,14 +16,44 @@ Add a badges system to this app:
 ```
 
 ### Add Inventory Cache
+
 ```
 Add cached inventory for badges (see sdk-ai-boilerplate examples/inventoryCache.md):
 1. Add EcosystemFactory to topiaInit.ts
-2. Create inventoryCache.ts with 24-hour TTL cache
+2. Create inventoryCache.ts with 6-hour TTL cache
 3. Export from utils/index.ts
 ```
 
+### Add Standalone Trophy Asset
+
+```
+Add a standalone Trophy dropped asset with Leaderboard + Badges tabs
+(see sdk-ai-boilerplate examples/trophyAsset.md):
+1. Define a new uniqueName (e.g. MyApp_trophy) and iframe URL ?screen=trophy
+2. Create handleGetTrophy controller returning leaderboard rows + badges grid
+   in a single response, including the caller's own row below the top N
+3. Add a Trophy page that fetches once and switches between LeaderboardTab
+   and BadgesTab locally
+4. Reuse the BadgesTab grayscale/tooltip pattern from examples/badges.md
+5. (Optional) Admin-only "Reset Leaderboard" with a ConfirmationModal —
+   badges must NOT be revoked
+```
+
+### Add Badge Groups (Categories)
+
+```
+Group badges by category in the Trophy badges grid (see sdk-ai-boilerplate
+examples/trophyAsset.md section "Badge groups"):
+1. Add metadata.group and metadata.sortOrder to each BADGE item in the
+   inventory ZIP (see docs/claude/inventory-zip-format.md)
+2. Carry group + sortOrder into getBadges output
+3. Hard-code the display order of groups in app code; metadata picks which
+   group a badge is in, app code picks group ordering
+4. Render each group as its own section inside BadgesTab
+```
+
 ### Award Badge to Visitor
+
 ```
 Add functionality to award a badge to a visitor (see sdk-ai-boilerplate examples/awardBadge.md):
 1. Check if visitor already has the badge
@@ -34,6 +65,7 @@ Add functionality to award a badge to a visitor (see sdk-ai-boilerplate examples
 ## Experience Points
 
 ### Add XP System
+
 ```
 Add an Experience Points system to this app (see sdk-ai-boilerplate examples/experiencePoints.md):
 1. Ensure inventoryCache.ts exists (see examples/inventoryCache.md)
@@ -46,6 +78,7 @@ Add an Experience Points system to this app (see sdk-ai-boilerplate examples/exp
 ```
 
 ### Add XP Granting to a Controller
+
 ```
 Add XP granting to this controller (see sdk-ai-boilerplate examples/experiencePoints.md):
 1. Import grantXp from utils
@@ -55,6 +88,7 @@ Add XP granting to this controller (see sdk-ai-boilerplate examples/experiencePo
 ```
 
 ### Read XP from Inventory
+
 ```
 Update the game state endpoint to read XP from inventory (see sdk-ai-boilerplate examples/experiencePoints.md):
 1. After visitor.fetchInventoryItems(), call getVisitorXp(allItems)
@@ -65,6 +99,7 @@ Update the game state endpoint to read XP from inventory (see sdk-ai-boilerplate
 ## Assets
 
 ### Drop Assets into World
+
 ```
 Add ability to drop assets into the world (see sdk-ai-boilerplate examples/handleDropAssets.md):
 1. Get position from existing dropped asset
@@ -74,6 +109,7 @@ Add ability to drop assets into the world (see sdk-ai-boilerplate examples/handl
 ```
 
 ### Remove Dropped Asset
+
 ```
 Add ability to remove a dropped asset (see sdk-ai-boilerplate examples/handleRemoveDroppedAsset.md):
 1. Get the dropped asset by ID
@@ -84,6 +120,7 @@ Add ability to remove a dropped asset (see sdk-ai-boilerplate examples/handleRem
 ```
 
 ### Bulk Remove Dropped Assets
+
 ```
 Add ability to remove multiple dropped assets (see sdk-ai-boilerplate examples/handleRemoveDroppedAssets.md):
 1. Get all dropped assets by unique name pattern
@@ -92,6 +129,7 @@ Add ability to remove multiple dropped assets (see sdk-ai-boilerplate examples/h
 ```
 
 ### Update Dropped Asset
+
 ```
 Add ability to update a dropped asset (see sdk-ai-boilerplate examples/handleUpdateDroppedAsset.md):
 1. Get the dropped asset by ID
@@ -102,6 +140,7 @@ Add ability to update a dropped asset (see sdk-ai-boilerplate examples/handleUpd
 ## Configuration
 
 ### Get World Configuration
+
 ```
 Add configuration endpoint (see sdk-ai-boilerplate examples/handleGetConfiguration.md):
 1. Get world data object with theme configuration
@@ -111,6 +150,7 @@ Add configuration endpoint (see sdk-ai-boilerplate examples/handleGetConfigurati
 ```
 
 ### Get Anchor Assets
+
 ```
 Add utility to fetch anchor assets (see sdk-ai-boilerplate examples/getAnchorAssets.md):
 1. Use World.fetchDroppedAssetsWithUniqueName()
@@ -121,6 +161,7 @@ Add utility to fetch anchor assets (see sdk-ai-boilerplate examples/getAnchorAss
 ## Game State
 
 ### Reset Game State
+
 ```
 Add admin-only game reset functionality (see sdk-ai-boilerplate examples/handleResetGameState.md):
 1. Check if visitor is admin
@@ -133,6 +174,7 @@ Add admin-only game reset functionality (see sdk-ai-boilerplate examples/handleR
 ## Leaderboards
 
 ### Add Complete Leaderboard Feature
+
 ```
 Add a leaderboard system to this app (see sdk-ai-boilerplate examples/leaderboard.md):
 1. Create updateLeaderboard utility to store visitor progress as pipe-delimited string
@@ -143,6 +185,7 @@ Add a leaderboard system to this app (see sdk-ai-boilerplate examples/leaderboar
 ```
 
 ### Add Leaderboard Update Utility
+
 ```
 Add utility to update leaderboard (see sdk-ai-boilerplate examples/leaderboard.md):
 1. Store data as pipe-delimited string: "displayName|score|status"
@@ -151,6 +194,7 @@ Add utility to update leaderboard (see sdk-ai-boilerplate examples/leaderboard.m
 ```
 
 ### Add Leaderboard Display
+
 ```
 Add leaderboard table to admin UI (see sdk-ai-boilerplate examples/leaderboard.md):
 1. Add leaderboard to context types and reducer
@@ -160,6 +204,7 @@ Add leaderboard table to admin UI (see sdk-ai-boilerplate examples/leaderboard.m
 ```
 
 ### Remove Leaderboard Entry on Restart
+
 ```
 Add leaderboard entry removal when visitor restarts (see sdk-ai-boilerplate examples/leaderboard.md):
 1. Fetch key asset data object
@@ -170,6 +215,7 @@ Add leaderboard entry removal when visitor restarts (see sdk-ai-boilerplate exam
 ## Visitor Interactions
 
 ### Add Toast Notifications
+
 ```
 Add toast notification functionality (see sdk-ai-boilerplate examples/visitorInteractions.md):
 1. Import Visitor from topiaInit
@@ -179,6 +225,7 @@ Add toast notification functionality (see sdk-ai-boilerplate examples/visitorInt
 ```
 
 ### Move Visitor to Asset
+
 ```
 Add visitor movement to an asset location (see sdk-ai-boilerplate examples/visitorInteractions.md):
 1. Get the target dropped asset to find its position
@@ -188,6 +235,7 @@ Add visitor movement to an asset location (see sdk-ai-boilerplate examples/visit
 ```
 
 ### Teleport Visitor
+
 ```
 Add teleport functionality (see sdk-ai-boilerplate examples/visitorInteractions.md):
 1. Get target position from dropped asset or world anchor
@@ -196,6 +244,7 @@ Add teleport functionality (see sdk-ai-boilerplate examples/visitorInteractions.
 ```
 
 ### Manage Iframes
+
 ```
 Add iframe open/close functionality (see sdk-ai-boilerplate examples/visitorInteractions.md):
 1. Close existing: visitor.closeIframe(assetId)
@@ -206,6 +255,7 @@ Add iframe open/close functionality (see sdk-ai-boilerplate examples/visitorInte
 ## Concurrency & Multiplayer
 
 ### Add Locking for Shared State
+
 ```
 Add locking to prevent race conditions (see sdk-ai-boilerplate examples/lockingPatterns.md):
 1. Create time-based lock ID: new Date(Math.round(Date.now() / 5000) * 5000)
@@ -215,6 +265,7 @@ Add locking to prevent race conditions (see sdk-ai-boilerplate examples/lockingP
 ```
 
 ### Add Turn-Based Game Logic
+
 ```
 Add turn-based multiplayer (see sdk-ai-boilerplate examples/lockingPatterns.md):
 1. Track lastPlayerTurn (visitorId) in data object
@@ -225,6 +276,7 @@ Add turn-based multiplayer (see sdk-ai-boilerplate examples/lockingPatterns.md):
 ```
 
 ### Build Complete Multiplayer Game
+
 ```
 Build a turn-based multiplayer game (see sdk-ai-boilerplate examples/multiplayerTurnBased.md):
 1. Create GameDataType with player slots, turn tracking, and game state
@@ -236,6 +288,7 @@ Build a turn-based multiplayer game (see sdk-ai-boilerplate examples/multiplayer
 ```
 
 ### Add Player Selection
+
 ```
 Add player selection/joining for multiplayer (see sdk-ai-boilerplate examples/multiplayerTurnBased.md):
 1. Create player slots in game data (player1, player2)
@@ -247,6 +300,7 @@ Add player selection/joining for multiplayer (see sdk-ai-boilerplate examples/mu
 ## Analytics & Tracking
 
 ### Add Analytics Tracking
+
 ```
 Add analytics tracking to the app (see sdk-ai-boilerplate examples/analyticsTracking.md):
 1. Pass analytics array to updateDataObject/setDataObject
@@ -256,6 +310,7 @@ Add analytics tracking to the app (see sdk-ai-boilerplate examples/analyticsTrac
 ```
 
 ### Track Game Completion
+
 ```
 Add completion tracking (see sdk-ai-boilerplate examples/analyticsTracking.md):
 1. On game end, track "completions" for all players
@@ -267,6 +322,7 @@ Add completion tracking (see sdk-ai-boilerplate examples/analyticsTracking.md):
 ## Visual Effects
 
 ### Add Particle Effects
+
 ```
 Add particle effects (see sdk-ai-boilerplate examples/worldActivity.md):
 1. Use world.triggerParticle({ name, duration, position })
@@ -276,6 +332,7 @@ Add particle effects (see sdk-ai-boilerplate examples/worldActivity.md):
 ```
 
 ### Add World Activity Indicators
+
 ```
 Add activity indicators (see sdk-ai-boilerplate examples/worldActivity.md):
 1. Import WorldActivityType from SDK
@@ -284,6 +341,7 @@ Add activity indicators (see sdk-ai-boilerplate examples/worldActivity.md):
 ```
 
 ### Add Complete Feedback Flow
+
 ```
 Add user feedback on action completion (see sdk-ai-boilerplate examples/worldActivity.md):
 1. Update data object with changes
@@ -296,6 +354,7 @@ Use Promise.all for parallel execution of non-blocking operations
 ## Data Migration
 
 ### Migrate Data Schema
+
 ```
 Add data migration for schema changes (see sdk-ai-boilerplate examples/dataMigration.md):
 1. Check if old key/format exists
@@ -306,6 +365,7 @@ Add data migration for schema changes (see sdk-ai-boilerplate examples/dataMigra
 ```
 
 ### Add Version-Based Migration
+
 ```
 Add versioned data migration (see sdk-ai-boilerplate examples/dataMigration.md):
 1. Add _version field to data objects
@@ -317,6 +377,7 @@ Add versioned data migration (see sdk-ai-boilerplate examples/dataMigration.md):
 ## Combined Features
 
 ### Full Game Setup
+
 ```
 Set up a new game app with these features:
 1. Configuration endpoint with theme and emotes (see handleGetConfiguration.md)
@@ -329,6 +390,7 @@ Use the patterns from sdk-ai-boilerplate/.ai/examples/ for implementation.
 ```
 
 ### Add Collectibles Feature
+
 ```
 Add a collectibles/items system:
 1. Use inventory cache pattern for ecosystem items (see inventoryCache.md)
@@ -340,45 +402,50 @@ Add a collectibles/items system:
 
 ## Quick Reference Prompts
 
-| Feature | Prompt |
-|---------|--------|
-| Badges | "Add badges system (see sdk-ai-boilerplate examples/badges.md)" |
-| Inventory Cache | "Add cached inventory (see sdk-ai-boilerplate examples/inventoryCache.md)" |
-| Award Badge | "Add badge awarding (see sdk-ai-boilerplate examples/awardBadge.md)" |
-| Experience Points | "Add XP system (see sdk-ai-boilerplate examples/experiencePoints.md)" |
-| Drop Asset | "Add asset dropping (see sdk-ai-boilerplate examples/handleDropAssets.md)" |
-| Remove Asset | "Add asset removal with effects (see sdk-ai-boilerplate examples/handleRemoveDroppedAsset.md)" |
-| Configuration | "Add config endpoint (see sdk-ai-boilerplate examples/handleGetConfiguration.md)" |
-| Game Reset | "Add admin reset (see sdk-ai-boilerplate examples/handleResetGameState.md)" |
-| Leaderboard | "Add leaderboard system (see sdk-ai-boilerplate examples/leaderboard.md)" |
-| Toast Notifications | "Add toast notifications (see sdk-ai-boilerplate examples/visitorInteractions.md)" |
-| Move/Teleport Visitor | "Add visitor movement (see sdk-ai-boilerplate examples/visitorInteractions.md)" |
-| Iframe Management | "Add iframe open/close (see sdk-ai-boilerplate examples/visitorInteractions.md)" |
-| Concurrency Locking | "Add locking for multiplayer (see sdk-ai-boilerplate examples/lockingPatterns.md)" |
-| Multiplayer Game | "Build turn-based game (see sdk-ai-boilerplate examples/multiplayerTurnBased.md)" |
-| Analytics | "Add analytics tracking (see sdk-ai-boilerplate examples/analyticsTracking.md)" |
-| Particle Effects | "Add particle effects (see sdk-ai-boilerplate examples/worldActivity.md)" |
-| Activity Indicators | "Add world activity indicators (see sdk-ai-boilerplate examples/worldActivity.md)" |
-| Data Migration | "Add data migration (see sdk-ai-boilerplate examples/dataMigration.md)" |
+| Feature               | Prompt                                                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Badges                | "Add badges system (see sdk-ai-boilerplate examples/badges.md)"                                               |
+| Trophy Asset          | "Add standalone Trophy asset with Leaderboard + Badges tabs (see sdk-ai-boilerplate examples/trophyAsset.md)" |
+| Badge Groups          | "Add badge groups to Trophy grid (see sdk-ai-boilerplate examples/trophyAsset.md 'Badge groups')"             |
+| Inventory Cache       | "Add cached inventory (see sdk-ai-boilerplate examples/inventoryCache.md)"                                    |
+| Award Badge           | "Add badge awarding (see sdk-ai-boilerplate examples/awardBadge.md)"                                          |
+| Experience Points     | "Add XP system (see sdk-ai-boilerplate examples/experiencePoints.md)"                                         |
+| Drop Asset            | "Add asset dropping (see sdk-ai-boilerplate examples/handleDropAssets.md)"                                    |
+| Remove Asset          | "Add asset removal with effects (see sdk-ai-boilerplate examples/handleRemoveDroppedAsset.md)"                |
+| Configuration         | "Add config endpoint (see sdk-ai-boilerplate examples/handleGetConfiguration.md)"                             |
+| Game Reset            | "Add admin reset (see sdk-ai-boilerplate examples/handleResetGameState.md)"                                   |
+| Leaderboard           | "Add leaderboard system (see sdk-ai-boilerplate examples/leaderboard.md)"                                     |
+| Toast Notifications   | "Add toast notifications (see sdk-ai-boilerplate examples/visitorInteractions.md)"                            |
+| Move/Teleport Visitor | "Add visitor movement (see sdk-ai-boilerplate examples/visitorInteractions.md)"                               |
+| Iframe Management     | "Add iframe open/close (see sdk-ai-boilerplate examples/visitorInteractions.md)"                              |
+| Concurrency Locking   | "Add locking for multiplayer (see sdk-ai-boilerplate examples/lockingPatterns.md)"                            |
+| Multiplayer Game      | "Build turn-based game (see sdk-ai-boilerplate examples/multiplayerTurnBased.md)"                             |
+| Analytics             | "Add analytics tracking (see sdk-ai-boilerplate examples/analyticsTracking.md)"                               |
+| Particle Effects      | "Add particle effects (see sdk-ai-boilerplate examples/worldActivity.md)"                                     |
+| Activity Indicators   | "Add world activity indicators (see sdk-ai-boilerplate examples/worldActivity.md)"                            |
+| Data Migration        | "Add data migration (see sdk-ai-boilerplate examples/dataMigration.md)"                                       |
 
 ## Post-Implementation Finalization
 
 These prompts should be used AFTER the app is implemented to clean up boilerplate and prepare for release.
 
 ### Initial Setup Prompt
+
 ```
 Read through plan.md to see what to build, create an implementation plan, and ask questions before starting.
 ```
 
 ### Clean Up Unused Boilerplate
+
 ```
 Clean up the boilerplate code by removing any unused utils, components, and types.
 Trace imports from controllers and pages to identify what's actually used.
 Remove unused files and update barrel exports (index.ts files).
-Do NOT remove protected files (PageContainer.tsx, backendAPI.ts, etc.).
+Do NOT remove the standard files (App.tsx, PageContainer.tsx, AdminIconButton.tsx, AdminView.tsx, backendAPI.ts, etc.).
 ```
 
 ### Update README
+
 ```
 Update the README to reflect the new app. Include:
 - App name and description
@@ -390,6 +457,7 @@ Update the README to reflect the new app. Include:
 ```
 
 ### Update Server Tests
+
 ```
 Update server/tests/routes.test.ts so that it actually tests the new app's routes.
 Update the SDK mock (server/mocks/@rtsdk/topia.ts) to include any new factories or methods.
@@ -399,12 +467,14 @@ Remove tests for removed boilerplate routes.
 ```
 
 ### Commit and Open PR
+
 ```
 Commit and push all changes to the dev branch, then open a PR from dev into main
 with labels "release" and "major".
 ```
 
 ### All-in-One Finalization
+
 ```
 Now that the app is implemented, please finalize it:
 1. Remove all unused boilerplate code (utils, components, types) and update barrel exports
@@ -418,16 +488,19 @@ Now that the app is implemented, please finalize it:
 1. **Reference the example**: Always mention "see sdk-ai-boilerplate examples/[filename].md" so Claude knows which pattern to follow
 
 2. **Be specific about scope**: Mention which parts you need:
+
    - "server utility only"
    - "full stack with UI"
    - "update existing controller"
 
 3. **Specify the app**: Include the app path:
+
    - "in sdk-scavenger-hunt"
    - "in sdk-quest"
    - "in this app"
 
 4. **Chain features**: Combine related prompts:
+
    ```
    Add badges with UI tabs:
    1. Server: getBadges and getVisitorBadges utilities
@@ -437,11 +510,13 @@ Now that the app is implemented, please finalize it:
    ```
 
 5. **Update documentation**: After implementation, ask:
+
    ```
    Update sdk-ai-boilerplate documentation if this pattern is reusable across apps
    ```
 
 6. **For multiplayer/games**: Always include locking:
+
    ```
    This is a multiplayer feature. Add locking to prevent race conditions.
    See sdk-ai-boilerplate examples/lockingPatterns.md

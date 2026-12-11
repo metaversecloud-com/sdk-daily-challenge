@@ -28,7 +28,7 @@ export const WordHuntTabs = ({ active, onChange, playLabel }: WordHuntTabsProps)
   };
 
   return (
-    <div className="wh-tabs" role="tablist" aria-label="Word Hunt sections">
+    <div className="dc-tabs" role="tablist" aria-label="Word Hunt sections">
       {TABS.map(({ id, label }, index) => (
         <button
           key={id}
@@ -39,7 +39,7 @@ export const WordHuntTabs = ({ active, onChange, playLabel }: WordHuntTabsProps)
           aria-selected={active === id}
           aria-controls="wh-tabpanel"
           tabIndex={active === id ? 0 : -1}
-          className={`wh-tab ${active === id ? "wh-tab--active" : ""}`}
+          className={`dc-tab ${active === id ? "dc-tab--active" : ""}`}
           onClick={() => onChange(id)}
           onKeyDown={(event) => handleKeyDown(event, index)}
         >

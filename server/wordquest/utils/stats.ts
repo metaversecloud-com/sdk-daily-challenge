@@ -1,7 +1,7 @@
-import { WordQuestStatsData } from "@shared/types/WordQuestTypes.js";
+import { WordQuestStatsData } from "@shared/wordquest/WordQuestTypes.js";
 import { MAX_GUESSES } from "./words.js";
 
-export const createDefaultStats = (): WordQuestStatsData  => ({
+export const createDefaultStats = (): WordQuestStatsData => ({
   gamesPlayed: 0,
   gamesWon: 0,
   currentStreak: 0,
@@ -18,12 +18,12 @@ export const getYesterdayDateString = (): string => {
 
 // Call when a game ends. Returns a new stats object.
 export const recordGameResult = (
-  stats: WordQuestStatsData ,
+  stats: WordQuestStatsData,
   won: boolean,
   guessesUsed: number,
   today: string,
 ): WordQuestStatsData => {
-  const next: WordQuestStatsData  = { ...stats, guessDistribution: [...stats.guessDistribution] };
+  const next: WordQuestStatsData = { ...stats, guessDistribution: [...stats.guessDistribution] };
   next.gamesPlayed += 1;
 
   if (won) {

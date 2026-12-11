@@ -1,5 +1,5 @@
 import { VisitorInterface } from "@rtsdk/topia";
-import type { BadgeData } from "@shared/types/WordQuestTypes.js";
+import type { BadgeData } from "@shared/wordquest/WordQuestTypes.js";
 import { Credentials } from "../../../types/index.js";
 import { getBadges, getCachedInventoryItems, getVisitorBadges, VisitorBadgeRecord } from "../../../utils/index.js";
 import { BADGES, type BadgeName } from "./badgeCatalog.js";

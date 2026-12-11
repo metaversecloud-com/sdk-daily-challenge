@@ -117,6 +117,9 @@ As a [user type], I want to [action] so that [benefit/value]
 ### Client-side Components
 
 - [List client-side files to be created/modified]
+- Routes (one per clickable world asset, declared in `App.tsx`; see `.ai/examples/routing.md`):
+  - `/` → [Key asset view]
+  - `/[path]` → [Other asset view]
 - [Component for User Story 1.1]
 - [Component for User Story 2.1]
 
@@ -169,7 +172,7 @@ The boilerplate ships with example utilities, components, and types that may not
 - **Client components**: Check `client/src/components/` for unused boilerplate components (e.g., `Accordion.tsx`, `AdminView.tsx`, `AdminIconButton.tsx`, `ConfirmationModal.tsx`, `PageFooter.tsx`). Trace imports from pages — if a component is not imported anywhere, remove it.
 - **Barrel exports**: Update `server/utils/index.ts`, `server/types/index.ts`, and `client/src/components/index.ts` to remove exports of deleted files.
 
-**Protected files** (`PageContainer.tsx`, `backendAPI.ts`, etc.) must NOT be removed even if they appear unused — they are part of the framework.
+**Standard files** (`App.tsx`, `PageContainer.tsx`, `AdminIconButton.tsx`, `AdminView.tsx`, `backendAPI.ts`, `setErrorMessage.ts`, `getCredentials.ts`, `errorHandler.ts`) must NOT be removed even if they appear unused — they are the shared framework. See `.ai/rules.md` → `STANDARD FILES & PATTERNS`.
 
 ### 9b. Update README
 

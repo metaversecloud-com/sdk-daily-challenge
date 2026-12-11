@@ -1,9 +1,4 @@
-import {
-  WordHuntBadge,
-  WordHuntBadgeCategory,
-  WordHuntGame,
-  WordHuntStats,
-} from "@shared/types/wordhunt/WordHuntTypes.js";
+import { WordHuntBadge, WordHuntBadgeCategory, WordHuntGame, WordHuntStats } from "@shared/wordhunt/WordHuntTypes.js";
 import { isGoldenWord } from "@shared/wordhunt/golden.js";
 
 type BadgeDefinition = {
@@ -210,7 +205,9 @@ export const buildBadgeList = (
   return BADGES.map((badge) => {
     const earned = badge.isEarned(full) || owned.has(badge.name);
     const progress =
-      badge.target && badge.current ? { current: Math.min(badge.current(full), badge.target), target: badge.target } : null;
+      badge.target && badge.current
+        ? { current: Math.min(badge.current(full), badge.target), target: badge.target }
+        : null;
     return {
       slug: badge.slug,
       image: icons[badge.name] ?? "",

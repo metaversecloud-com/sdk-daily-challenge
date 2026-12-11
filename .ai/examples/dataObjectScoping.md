@@ -24,10 +24,10 @@ Both arrows reach the same record. The "scoping" you observe is purely a convent
 
 Because there is one record per profile per app, partition it with key names:
 
-| Scope | Convention | Examples |
-| --- | --- | --- |
-| Cross-world per-profile (lifetime stats, owned items, settings) | top-level key, no world prefix | `totalAttempts`, `triviaSets.{id}`, `level`, `awardHistory` |
-| Per-world per-asset session state | key is `${urlSlug}-${sceneDropId}` (or another disambiguator) | `"magicMath-drop_42": { runs: [...], lastSeen: ... }` |
+| Scope                                                           | Convention                                                    | Examples                                                    |
+| --------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------- |
+| Cross-world per-profile (lifetime stats, owned items, settings) | top-level key, no world prefix                                | `totalAttempts`, `triviaSets.{id}`, `level`, `awardHistory` |
+| Per-world per-asset session state                               | key is `${urlSlug}-${sceneDropId}` (or another disambiguator) | `"magicMath-drop_42": { runs: [...], lastSeen: ... }`       |
 
 The `getVisitor` utility (see `rules.md`, "VISITOR INITIALIZATION") already follows this — per-world visitor state is stored under `${urlSlug}-${sceneDropId}` so multiple worlds' sessions coexist in one record without collision.
 
@@ -35,10 +35,10 @@ The `getVisitor` utility (see `rules.md`, "VISITOR INITIALIZATION") already foll
 
 The accessor changes nothing about the data — only the API endpoint hit and the parameters required:
 
-| Use `Visitor` when | Use `User` when |
-| --- | --- |
+| Use `Visitor` when                                                                                                                      | Use `User` when                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | You need session-only behavior on the visitor instance: `fireToast`, `triggerParticle`, `moveVisitor`, `fetchInventoryItems`, `isAdmin` | You don't have a live visitor session (webhook, cross-user action like an admin awarding a badge to someone in another world) |
-| You're inside a normal iframe request and have `visitorId` / `urlSlug` | You only have a `profileId` |
+| You're inside a normal iframe request and have `visitorId` / `urlSlug`                                                                  | You only have a `profileId`                                                                                                   |
 
 For the data alone, `Visitor` and `User` reads/writes are interchangeable. `visitor.updateDataObject({ totalAttempts: 5 })` and `user.updateDataObject({ totalAttempts: 5 })` produce identical results when both reference the same profile.
 

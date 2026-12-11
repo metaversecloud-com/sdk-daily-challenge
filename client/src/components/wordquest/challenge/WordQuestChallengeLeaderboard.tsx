@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { backendAPI } from "@/utils";
-import type { ChallengeLeaderboardRow, ChallengeMode } from "@shared/types/WordQuestTypes";
+import type { ChallengeLeaderboardRow, ChallengeMode } from "@shared/wordquest/WordQuestTypes";
 
 const formatTime = (ms: number) => {
   const total = Math.ceil(ms / 1000);
@@ -36,8 +36,8 @@ export const WordQuestChallengeLeaderboard = ({ mode, refreshKey, showHeading = 
   }, [mode, refreshKey]);
 
   return (
-    <section className="wordquest-challenge-leaderboard" aria-labelledby={headingId}>
-        <h3 className={showHeading ? "h4" : "sr-only"} id={headingId}>
+    <section className="wq-challenge-leaderboard" aria-labelledby={headingId}>
+      <h3 className={showHeading ? "h4" : "sr-only"} id={headingId}>
         Best runs
       </h3>
 
@@ -45,7 +45,7 @@ export const WordQuestChallengeLeaderboard = ({ mode, refreshKey, showHeading = 
       {!failed && rows && rows.length === 0 && <p className="p3">No runs yet. Be the first!</p>}
 
       {!failed && rows && rows.length > 0 && (
-        <table className="wordquest-lb-table">
+        <table className="wq-lb-table">
           <caption className="sr-only">Best {mode === "timed" ? "timed" : "one shot"} runs</caption>
           <thead>
             <tr>

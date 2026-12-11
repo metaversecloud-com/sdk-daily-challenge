@@ -31,7 +31,18 @@ export const BLOCKED_SUBSTRINGS = [
   "whore",
 ];
 
-export const BLOCKED_EXACT_WORDS = ["heroin", "heroins", "jap", "japs", "prick", "pricks", "spic", "spics", "spick", "spicks"];
+export const BLOCKED_EXACT_WORDS = [
+  "heroin",
+  "heroins",
+  "jap",
+  "japs",
+  "prick",
+  "pricks",
+  "spic",
+  "spics",
+  "spick",
+  "spicks",
+];
 
 export const BLOCKED_STEM_SUFFIXES = ["", "s", "es", "d", "ed", "ing", "er", "ers", "y", "ier", "iest", "ies", "ish"];
 

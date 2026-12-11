@@ -1,4 +1,4 @@
-import { WordHuntWordOfTheDay } from "@shared/types/wordhunt/WordHuntTypes";
+import { WordHuntWordOfTheDay } from "@shared/wordhunt/WordHuntTypes";
 
 interface WordHuntWordOfTheDayPanelProps {
   wordOfTheDay: WordHuntWordOfTheDay;
@@ -9,7 +9,7 @@ export const WordHuntWordOfTheDayPanel = ({ wordOfTheDay, wasFound }: WordHuntWo
   const { word, points, definition } = wordOfTheDay;
 
   return (
-    <section className="wh-panel wh-wotd" aria-labelledby="wh-wotd-heading">
+    <section className="dc-panel wh-wotd" aria-labelledby="wh-wotd-heading">
       <h2 id="wh-wotd-heading" className="h4">
         Word of the Day
       </h2>

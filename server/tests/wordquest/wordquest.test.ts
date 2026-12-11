@@ -300,4 +300,35 @@ describe("wordquest routes", () => {
     expect(visitor.updateDataObject).toHaveBeenCalledTimes(1);
     expect(asset.updateDataObject).toHaveBeenCalledWith({ "timedLeaderboard.p1": "Ann|1|1|0|1" }, {});
   });
+
+  test("GET /game-state?game=wordquest includes both challenge runs and finishes one whose clock ran out", async () => {
+    const run = {
+      mode: "timed",
+      date: getTodayDateString(),
+      words: ["CRANE", "SLATE", "TRACE"],
+      wordIndex: 1,
+      guesses: [[{ guess: "CRANE", feedback: [] }], [], []],
+      solved: [true, false, false],
+      status: "playing",
+      startedAt: Date.now() - 200_000,
+      endsAt: Date.now() - 10_000,
+      finishedAt: null,
+    };
+    mockVisitor(
+      { wordquest: { date: getTodayDateString(), targetWord: "CRANE", guesses: [], status: "playing" } },
+      { [`${DATA_KEY}-challenge-timed`]: JSON.stringify(run) },
+    );
+    const asset = mockAsset();
+
+    const res = await request(makeApp())
+      .get("/api/game-state")
+      .query({ ...baseCreds, game: "wordquest" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.challenges.timed).toMatchObject({ mode: "timed", status: "timeout" });
+    expect(res.body.data.challenges.oneshot).toMatchObject({ mode: "oneshot", status: "notStarted" });
+    expect(asset.updateDataObject).toHaveBeenCalledWith({ "timedLeaderboard.p1": "Ann|1|1|0|1" }, {});
+    // Opening a mode or its results needs no request, so one read covers the whole page.
+    expect(mockGetVisitor).toHaveBeenCalledTimes(1);
+  });
 });

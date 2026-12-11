@@ -1,4 +1,8 @@
-import { buildAnalyticsResponse, getFinishedGameIncrements, getRecentDates } from "../../wordhunt/utils/analyticsSummary.js";
+import {
+  buildAnalyticsResponse,
+  getFinishedGameIncrements,
+  getRecentDates,
+} from "../../wordhunt/utils/analyticsSummary.js";
 
 describe("wordhunt analytics summary", () => {
   test("lists the requested days newest first, filling days with no games with zeros", () => {
@@ -11,8 +15,24 @@ describe("wordhunt analytics summary", () => {
 
   test("works out rates and per-game averages for each day and for the totals", () => {
     const stored = {
-      "2026-03-02": { gamesStarted: 10, gamesCompleted: 8, gamesQuit: 2, gamesTimedOut: 6, wordsFound: 100, pointsScored: 40_000, secondsPlayed: 900, wordOfTheDayFound: 2 },
-      "2026-03-01": { gamesStarted: 10, gamesCompleted: 2, gamesTimedOut: 2, wordsFound: 20, pointsScored: 6000, secondsPlayed: 240 },
+      "2026-03-02": {
+        gamesStarted: 10,
+        gamesCompleted: 8,
+        gamesQuit: 2,
+        gamesTimedOut: 6,
+        wordsFound: 100,
+        pointsScored: 40_000,
+        secondsPlayed: 900,
+        wordOfTheDayFound: 2,
+      },
+      "2026-03-01": {
+        gamesStarted: 10,
+        gamesCompleted: 2,
+        gamesTimedOut: 2,
+        wordsFound: 20,
+        pointsScored: 6000,
+        secondsPlayed: 240,
+      },
     };
     const { days, totals } = buildAnalyticsResponse(stored, "2026-03-02", 2);
 

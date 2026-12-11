@@ -87,6 +87,14 @@ export interface ChallengeGameState {
   visitorInventory?: BadgeData["visitorInventory"];
 }
 
+/**
+ * Everything WordQuest needs when it opens (GET /game-state?game=wordquest): the daily puzzle plus both challenge
+ * runs, so opening a mode or its results needs no request.
+ */
+export interface WordQuestPageState extends WordQuestGameState {
+  challenges: Record<ChallengeMode, ChallengeGameState>;
+}
+
 export interface ChallengeLeaderboardRow {
   displayName: string;
   wordsSolved: number;

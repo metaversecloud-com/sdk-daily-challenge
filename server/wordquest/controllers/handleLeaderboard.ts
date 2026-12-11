@@ -8,6 +8,12 @@ export const handleGetLeaderboard = async (req: Request, res: Response) => {
     const rows = await getLeaderboard(credentials);
     return res.json({ success: true, data: { rows } });
   } catch (error) {
-    return errorHandler({ error, functionName: "handleGetLeaderboard", message: "Error getting leaderboard", req, res });
+    return errorHandler({
+      error,
+      functionName: "handleGetLeaderboard",
+      message: "Error getting leaderboard",
+      req,
+      res,
+    });
   }
 };

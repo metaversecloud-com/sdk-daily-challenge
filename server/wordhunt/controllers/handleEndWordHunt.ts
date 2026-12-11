@@ -1,10 +1,11 @@
 import { Request, Response } from "express";
-import { WordHuntGameStateResponse } from "@shared/types/wordhunt/WordHuntTypes.js";
+import { WordHuntGameStateResponse } from "@shared/wordhunt/WordHuntTypes.js";
 import { errorHandler, getCredentials } from "@utils/index.js";
 import { getDailyBoard } from "../utils/board.js";
 import { finishGame, getWordHuntVisitor } from "../utils/gameState.js";
 import { getRevealedWordOfTheDay } from "../utils/wordOfTheDay.js";
 import { parseMode, UNKNOWN_MODE_ERROR } from "../utils/mode.js";
+import { getWordHuntBadgeList } from "../utils/getWordHuntBadges.js";
 
 // Ending within this window of the timer running out counts as a timeout rather than quitting early.
 const TIMEOUT_TOLERANCE_MS = 2000;
@@ -22,11 +23,12 @@ export const handleEndWordHunt = async (req: Request, res: Response) => {
     }
 
     let newBadges: string[] = [];
+    let latestStats = stats;
     if (!game.endedAt) {
       const now = Date.now();
       game.endedAt = Math.min(now, game.endsAt);
       game.endReason = now >= game.endsAt - TIMEOUT_TOLERANCE_MS ? "timeout" : "quit";
-      newBadges = await finishGame({ credentials, visitor, game, stats });
+      ({ newBadges, stats: latestStats } = await finishGame({ credentials, visitor, game, stats }));
     }
 
     const data: WordHuntGameStateResponse = {
@@ -34,6 +36,8 @@ export const handleEndWordHunt = async (req: Request, res: Response) => {
       game,
       serverTime: Date.now(),
       newBadges,
+      // The Badges tab's list with this game counted, so the client doesn't need to reload it
+      badges: await getWordHuntBadgeList({ credentials, stats: latestStats }),
       wordOfTheDay: getRevealedWordOfTheDay(game),
       mode,
       modes: { ...modes, [mode]: "finished" },

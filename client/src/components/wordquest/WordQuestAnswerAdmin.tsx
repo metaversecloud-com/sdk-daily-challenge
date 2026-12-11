@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
-import { backendAPI } from "@/utils";
-import { AnswerListData, getCachedAnswerList, loadAnswerList, setCachedAnswerList } from "./answerListCache";
+import { backendAPI, getErrorMessage } from "@/utils";
+import {
+  AnswerListData,
+  getCachedAnswerList,
+  loadAnswerList,
+  setCachedAnswerList,
+} from "@/utils/wordquest/answerListCache";
 import { ErrorType } from "@/context/types";
 
 interface Rejected {
@@ -24,7 +29,7 @@ export const WordQuestAnswerAdmin = () => {
         setIsError(true);
         setMessage("Could not load the answer list.");
       });
-  }, []);
+  }, [data]);
 
   const update = (next: AnswerListData) => {
     setCachedAnswerList(next);
@@ -47,7 +52,7 @@ export const WordQuestAnswerAdmin = () => {
       setMessage(`Saved ${count} words from ${fileName}.`);
     } catch (err) {
       setIsError(true);
-      setMessage((err as ErrorType)?.response?.data?.error?.message || "Upload failed.");
+      setMessage(getErrorMessage(err as ErrorType, "Upload failed."));
       setRejected((err as ErrorType)?.response?.data?.rejected || []);
     } finally {
       setBusy(false);
@@ -73,7 +78,7 @@ export const WordQuestAnswerAdmin = () => {
 
   if (!data) {
     return (
-      <p className={`p3 my-4 ${isError ? "wordquest-error" : ""}`} role={isError ? "alert" : "status"}>
+      <p className={`p3 my-4 ${isError ? "wq-error" : ""}`} role={isError ? "alert" : "status"}>
         {message ?? "Loading answer list…"}
       </p>
     );
@@ -106,7 +111,7 @@ export const WordQuestAnswerAdmin = () => {
       />
 
       {message && (
-        <p className={`p3 ${isError ? "wordquest-error" : ""}`} role={isError ? "alert" : "status"}>
+        <p className={`p3 ${isError ? "wq-error" : ""}`} role={isError ? "alert" : "status"}>
           {message}
         </p>
       )}

@@ -1,9 +1,9 @@
 import { getVisitor } from "@utils/index.js";
 import { Credentials } from "../../types/index.js";
-import type { ChallengeRun, WordQuestVisitorData } from "@shared/types/WordQuestTypes.js";
-import { getAnswerPool } from "../utils/answerPool.js";
-import { pickDailyWord, getTodayDateString } from "../utils/pickDailyWord.js";
-import { createDefaultStats, getYesterdayDateString } from "../utils/stats.js";
+import type { ChallengeRun, WordQuestVisitorData } from "@shared/wordquest/WordQuestTypes.js";
+import { getAnswerPool } from "./answerPool.js";
+import { pickDailyWord, getTodayDateString } from "./pickDailyWord.js";
+import { createDefaultStats, getYesterdayDateString } from "./stats.js";
 
 type KeyParts = Pick<Credentials, "urlSlug" | "sceneDropId">;
 

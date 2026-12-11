@@ -1,4 +1,4 @@
-import { WordHuntGame, WordHuntMode, WordHuntWordOfTheDay } from "@shared/types/wordhunt/WordHuntTypes.js";
+import { WordHuntGame, WordHuntMode, WordHuntWordOfTheDay } from "@shared/wordhunt/WordHuntTypes.js";
 import { getBoardDate, getDailyWords, MAX_CACHED_DATES } from "./board.js";
 import { getPointsForWord } from "./constants.js";
 import { getDefinition, getWordFrequency } from "./definitions.js";

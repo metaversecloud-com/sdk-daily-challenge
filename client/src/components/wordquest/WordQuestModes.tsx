@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { BadgeType } from "@shared/types/WordQuestTypes";
+import type { BadgeType } from "@shared/wordquest/WordQuestTypes";
 import { WordQuestBadges } from "./WordQuestBadges";
 
 export type WordQuestMode = "classic" | "timed" | "oneshot";
@@ -25,15 +25,15 @@ export const WordQuestModes = ({ onSelect, onResults, badges, ownedBadges }: Pro
   const [tab, setTab] = useState<"play" | "badges">("play");
 
   return (
-    <div className="wordquest-modes">
-      <div className="wh-tabs" role="tablist">
+    <div className="wq-modes">
+      <div className="dc-tabs" role="tablist">
         {(["play", "badges"] as const).map((t) => (
           <button
             key={t}
             type="button"
             role="tab"
             aria-selected={tab === t}
-            className={tab === t ? "wh-tab wh-tab--active" : "wh-tab"}
+            className={tab === t ? "dc-tab dc-tab--active" : "dc-tab"}
             onClick={() => setTab(t)}
           >
             {t === "play" ? "Play" : "Badges"}
@@ -43,16 +43,16 @@ export const WordQuestModes = ({ onSelect, onResults, badges, ownedBadges }: Pro
 
       {tab === "play" ? (
         <div role="tabpanel">
-          <ul className="wordquest-mode-list">
+          <ul className="wq-mode-list">
             {MODES.map((mode) => (
-              <li key={mode.id} className="wordquest-mode-row">
-                <button type="button" className="wordquest-mode-card" onClick={() => onSelect(mode.id)}>
-                  <span className="wordquest-mode-title">{mode.title}</span>
-                  <span className="wordquest-mode-desc">{mode.description}</span>
+              <li key={mode.id} className="wq-mode-row">
+                <button type="button" className="wq-mode-card" onClick={() => onSelect(mode.id)}>
+                  <span className="wq-mode-title">{mode.title}</span>
+                  <span className="wq-mode-desc">{mode.description}</span>
                 </button>
                 <button
                   type="button"
-                  className="wordquest-results-btn"
+                  className="wq-results-btn"
                   onClick={() => onResults(mode.id)}
                   aria-label={`${mode.title} results`}
                 >

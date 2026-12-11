@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { backendAPI } from "@/utils";
-import { LeaderboardRow } from "@shared/types/WordQuestTypes";
+import { LeaderboardRow } from "@shared/wordquest/WordQuestTypes";
 
 export const WordQuestLeaderboard = () => {
   const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
@@ -15,12 +15,27 @@ export const WordQuestLeaderboard = () => {
   }, []);
 
   return (
-    <section className="wordquest-leaderboard" aria-labelledby="leaderboard-heading">
-      <h3 className="h4" id="leaderboard-heading">Leaderboard</h3>
+    <section className="wq-leaderboard" aria-labelledby="leaderboard-heading">
+      <h3 className="h4" id="leaderboard-heading">
+        Leaderboard
+      </h3>
 
-      {failed && <p className="p3 wordquest-error" role="alert">Could not load the leaderboard.</p>}
-      {!failed && rows === null && <p className="p3" role="status">Loading…</p>}
-      {rows && rows.length === 0 && <p className="p3"> <center> No one has finished a game yet. </center></p>}
+      {failed && (
+        <p className="p3 wq-error" role="alert">
+          Could not load the leaderboard.
+        </p>
+      )}
+      {!failed && rows === null && (
+        <p className="p3" role="status">
+          Loading…
+        </p>
+      )}
+      {rows && rows.length === 0 && (
+        <p className="p3">
+          {" "}
+          <center> No one has finished a game yet. </center>
+        </p>
+      )}
 
       {rows && rows.length > 0 && (
         <table>
@@ -35,7 +50,9 @@ export const WordQuestLeaderboard = () => {
           <tbody>
             {rows.map((row, i) => (
               <tr key={`${row.displayName}-${i}`}>
-                <td>{i + 1}. {row.displayName}</td>
+                <td>
+                  {i + 1}. {row.displayName}
+                </td>
                 <td>{row.wordsCorrect}</td>
                 <td>{row.averageGuesses === null ? "–" : row.averageGuesses.toFixed(1)}</td>
               </tr>

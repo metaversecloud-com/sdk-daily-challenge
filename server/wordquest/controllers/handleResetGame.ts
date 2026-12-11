@@ -3,9 +3,15 @@ import { errorHandler, getCredentials } from "@utils/index.js";
 import { getAnswerPool } from "../utils/answerPool.js";
 import { pickDailyWord, getTodayDateString } from "../utils/pickDailyWord.js";
 import { MAX_GUESSES, WORD_LENGTH } from "../utils/words.js";
-import { WordQuestVisitorData, WordQuestGameState } from "@shared/types/WordQuestTypes.js";
+import { WordQuestVisitorData, WordQuestGameState, WordQuestPageState } from "@shared/wordquest/WordQuestTypes.js";
 import { createDefaultStats } from "../utils/stats.js";
-import { getChallengeKey, getWordQuestPath, getWordQuestVisitorData } from "./getWordQuestVisitorData.js";
+import {
+  CHALLENGE_MODES,
+  getChallengeKey,
+  getWordQuestPath,
+  getWordQuestVisitorData,
+} from "../utils/getWordQuestVisitorData.js";
+import { toChallengeView } from "../utils/challenge/challenge.js";
 
 /**
  * Admin tool: "Reset my play". Gives the admin a fresh daily puzzle (a new word) and clears today's Timed and One Shot
@@ -38,12 +44,17 @@ export const handleResetGame = async (req: Request, res: Response) => {
       {},
     );
 
-    const data: WordQuestGameState = {
+    // Both runs were cleared, so they're sent back as not started (the client keeps every mode's state).
+    const serverTime = Date.now();
+    const data: WordQuestGameState & Pick<WordQuestPageState, "challenges"> = {
       guesses: [],
       status: "playing",
       maxGuesses: MAX_GUESSES,
       wordLength: WORD_LENGTH,
       stats: puzzle.stats,
+      challenges: Object.fromEntries(
+        CHALLENGE_MODES.map((mode) => [mode, toChallengeView(mode, null, serverTime)]),
+      ) as WordQuestPageState["challenges"],
     };
 
     return res.json({ success: true, data });

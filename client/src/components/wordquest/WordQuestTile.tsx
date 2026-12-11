@@ -1,4 +1,4 @@
-import { LetterState } from "@shared/types/WordQuestTypes";
+import { LetterState } from "@shared/wordquest/WordQuestTypes";
 
 interface Props {
   letter: string;
@@ -6,16 +6,13 @@ interface Props {
 }
 
 const stateClass: Record<string, string> = {
-  correct: "wordquest-tile-correct",
-  present: "wordquest-tile-present",
-  absent: "wordquest-tile-absent",
+  correct: "wq-tile-correct",
+  present: "wq-tile-present",
+  absent: "wq-tile-absent",
 };
 
 export const WordQuestTile = ({ letter, state }: Props) => (
-  <div
-    className={`wordquest-tile ${state ? stateClass[state] : ""}`}
-    aria-label={state ? `${letter}: ${state}` : letter}
-  >
+  <div className={`wq-tile ${state ? stateClass[state] : ""}`} aria-label={state ? `${letter}: ${state}` : letter}>
     {letter}
   </div>
 );

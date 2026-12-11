@@ -4,7 +4,7 @@ import { useContext, useEffect, useState } from "react";
 import { GlobalStateContext } from "@/context/GlobalContext";
 
 // types
-import { WordHuntLeaderboardResponse, WordHuntMode } from "@shared/types/wordhunt/WordHuntTypes";
+import { WordHuntLeaderboardResponse, WordHuntMode } from "@shared/wordhunt/WordHuntTypes";
 
 // utils
 import { backendAPI } from "@/utils";
@@ -44,7 +44,7 @@ export const WordHuntLeaderboard = ({ refreshKey, mode = "classic" }: WordHuntLe
   const isMeListed = !!me && entries.some((entry) => entry.profileId === me.profileId);
 
   return (
-    <section className="wh-panel" aria-labelledby="wh-leaderboard-heading">
+    <section className="dc-panel" aria-labelledby="wh-leaderboard-heading">
       <h2 id="wh-leaderboard-heading" className="h4 mb-2">
         {mode === "golden" ? "Today's Golden Leaderboard" : "Today's Leaderboard"}
       </h2>

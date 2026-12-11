@@ -49,7 +49,7 @@ await droppedAsset.updateDataObject(
   {
     lock: {
       lockId: "unique-lock-identifier",
-      releaseLock: true,  // Release lock after operation
+      releaseLock: true, // Release lock after operation
     },
   },
 );
@@ -57,9 +57,9 @@ await droppedAsset.updateDataObject(
 
 ### Lock Options
 
-| Option | Type | Purpose |
-|--------|------|---------|
-| `lockId` | string | Unique identifier for this lock session |
+| Option        | Type    | Purpose                                                                         |
+| ------------- | ------- | ------------------------------------------------------------------------------- |
+| `lockId`      | string  | Unique identifier for this lock session                                         |
 | `releaseLock` | boolean | `true` = release after operation, `false` = hold lock for subsequent operations |
 
 ---
@@ -75,10 +75,7 @@ The most common pattern uses time-windowed lock IDs. This groups operations with
 const timestamp = new Date(Math.round(new Date().getTime() / 5000) * 5000);
 const lockId = `${assetId}-${timestamp}`;
 
-await keyAsset.updateDataObject(
-  { lastMove: visitorId },
-  { lock: { lockId, releaseLock: true } },
-);
+await keyAsset.updateDataObject({ lastMove: visitorId }, { lock: { lockId, releaseLock: true } });
 ```
 
 ### 60-Second Window (Standard operations)
@@ -87,10 +84,7 @@ await keyAsset.updateDataObject(
 // Lock ID changes every minute
 const lockId = `${assetId}-${new Date(Math.round(new Date().getTime() / 60000) * 60000)}`;
 
-await visitor.setDataObject(
-  { initialized: true },
-  { lock: { lockId, releaseLock: true } },
-);
+await visitor.setDataObject({ initialized: true }, { lock: { lockId, releaseLock: true } });
 ```
 
 ### Composite Lock IDs
@@ -257,19 +251,19 @@ const lockId = `game-${assetId}-${Date.now()}`;
 // First operation - acquire lock but don't release
 await keyAsset.updateDataObject(
   { phase: "processing" },
-  { lock: { lockId, releaseLock: false } },  // Hold the lock
+  { lock: { lockId, releaseLock: false } }, // Hold the lock
 );
 
 // Second operation - use same lock, still hold
 await keyAsset.updateDataObject(
   { processedItems: items },
-  { lock: { lockId, releaseLock: false } },  // Still holding
+  { lock: { lockId, releaseLock: false } }, // Still holding
 );
 
 // Final operation - release the lock
 await keyAsset.updateDataObject(
   { phase: "complete" },
-  { lock: { lockId, releaseLock: true } },  // Release lock
+  { lock: { lockId, releaseLock: true } }, // Release lock
 );
 ```
 
@@ -306,9 +300,7 @@ await keyAsset.updateDataObject(
   },
   {
     lock: { lockId, releaseLock: true },
-    analytics: [
-      { analyticName: "moves", profileId, urlSlug, uniqueKey: profileId },
-    ],
+    analytics: [{ analyticName: "moves", profileId, urlSlug, uniqueKey: profileId }],
   },
 );
 ```
@@ -317,13 +309,13 @@ await keyAsset.updateDataObject(
 
 ## Common Lock ID Patterns
 
-| Use Case | Lock ID Pattern | Time Window |
-|----------|-----------------|-------------|
-| Fast game moves | `${assetId}-${turn}-${5sTimestamp}` | 5 seconds |
-| Standard updates | `${assetId}-${60sTimestamp}` | 60 seconds |
-| Visitor progress | `${sceneDropId}-${visitorId}-${60sTimestamp}` | 60 seconds |
-| Planting/actions | `action_${assetId}_${slot}_${5sTimestamp}` | 5 seconds |
-| Game reset | `reset-${assetId}-${Date.now()}` | Unique per reset |
+| Use Case         | Lock ID Pattern                               | Time Window      |
+| ---------------- | --------------------------------------------- | ---------------- |
+| Fast game moves  | `${assetId}-${turn}-${5sTimestamp}`           | 5 seconds        |
+| Standard updates | `${assetId}-${60sTimestamp}`                  | 60 seconds       |
+| Visitor progress | `${sceneDropId}-${visitorId}-${60sTimestamp}` | 60 seconds       |
+| Planting/actions | `action_${assetId}_${slot}_${5sTimestamp}`    | 5 seconds        |
+| Game reset       | `reset-${assetId}-${Date.now()}`              | Unique per reset |
 
 ---
 

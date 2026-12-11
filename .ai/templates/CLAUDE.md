@@ -23,4 +23,4 @@ See [`README.md`](README.md) for gameplay, asset requirements, and the API surfa
 
 ---
 
-For architecture, SDK usage, protected files, data-object patterns, real-time updates, styling, accessibility, testing, workflow — defer to `../sdk-ai-boilerplate/.ai/rules.md`.
+For architecture, SDK usage, standard files, routing, data-object patterns, real-time updates, styling, accessibility, testing, workflow — defer to `../sdk-ai-boilerplate/.ai/rules.md`.

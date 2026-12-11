@@ -1,10 +1,10 @@
 import { Request, Response } from "express";
 import { AnalyticType } from "@rtsdk/topia";
 import { errorHandler, getCredentials } from "@utils/index.js";
-import { getTodaysPuzzle, getWordQuestPath, getWordQuestVisitorData } from "./getWordQuestVisitorData.js";
+import { getTodaysPuzzle, getWordQuestPath, getWordQuestVisitorData } from "../utils/getWordQuestVisitorData.js";
 import { evaluateGuess } from "../utils/evaluateGuess.js";
 import { WORD_BANK_SET, WORD_LENGTH, MAX_GUESSES } from "../utils/words.js";
-import { WordQuestGameState } from "@shared/types/WordQuestTypes.js";
+import { WordQuestGameState } from "@shared/wordquest/WordQuestTypes.js";
 import { recordGameResult } from "../utils/stats.js";
 import { recordLeaderboardResult } from "../utils/leaderboard.js";
 import { evaluateDailyBadges } from "../utils/badges/evaluateBadges.js";

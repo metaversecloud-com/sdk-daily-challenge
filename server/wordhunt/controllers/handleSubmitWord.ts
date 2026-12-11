@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { WordHuntGame, WordHuntSubmitResult, WordHuntSubmitWordResponse } from "@shared/types/wordhunt/WordHuntTypes.js";
+import { WordHuntGame, WordHuntSubmitResult, WordHuntSubmitWordResponse } from "@shared/wordhunt/WordHuntTypes.js";
 import { errorHandler, getCredentials } from "@utils/index.js";
 import { getWordFromPath } from "../utils/board.js";
 import { getPointsForWord, MIN_WORD_LENGTH } from "../utils/constants.js";
@@ -34,7 +34,12 @@ export const handleSubmitWord = async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, error: "No Word Hunt game in progress" });
     }
 
-    const respond = (result: WordHuntSubmitResult, word = "", points = 0, golden?: { multiplier: number; streak: number }) => {
+    const respond = (
+      result: WordHuntSubmitResult,
+      word = "",
+      points = 0,
+      golden?: { multiplier: number; streak: number },
+    ) => {
       const data: WordHuntSubmitWordResponse = {
         result,
         word,
@@ -67,8 +72,20 @@ export const handleSubmitWord = async (req: Request, res: Response) => {
     const basePoints = getPointsForWord(word);
     if (mode === "golden") {
       // Golden letter: x2, plus 0.5x for each golden word in a row (the shared rules the client also uses).
-      const { points, multiplier, streak } = scoreGoldenWord(word, basePoints, game.board.goldenLetter, game.goldenStreak ?? 0);
-      await addFoundWord({ credentials, visitor: getVisitorForSave(credentials), game, word, points, goldenStreak: streak });
+      const { points, multiplier, streak } = scoreGoldenWord(
+        word,
+        basePoints,
+        game.board.goldenLetter,
+        game.goldenStreak ?? 0,
+      );
+      await addFoundWord({
+        credentials,
+        visitor: getVisitorForSave(credentials),
+        game,
+        word,
+        points,
+        goldenStreak: streak,
+      });
       return respond("valid", word, points, { multiplier, streak });
     }
 

@@ -1,85 +1,57 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 // context
 import { GlobalDispatchContext } from "@/context/GlobalContext";
 import { SET_ERROR } from "@/context/types";
 
-// pages
-import { WordHunt } from "./wordhunt/WordHunt";
-import { WordQuestHome } from "./wordquest/WordQuestHome";
+// utils
+import { GameId, GameInfo, GameNavState, GAMES } from "@/utils/games";
 
-type GameId = "wordhunt" | "wordquest";
-type Screen = "menu" | GameId;
-
-const GAMES: { id: GameId; name: string; description: string }[] = [
-  {
-    id: "wordhunt",
-    name: "Word Hunt",
-    description: "Connect touching letters to find as many words as you can before time runs out.",
-  },
-  {
-    id: "wordquest",
-    name: "WordQuest",
-    description: "Guess the secret five-letter word in six tries. There's a new word every day.",
-  },
-];
-
+/** The game menu. Each game has its own route (see App.tsx). */
 export const Home = () => {
   const dispatch = useContext(GlobalDispatchContext);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const navState = location.state as GameNavState | null;
 
-  const [screen, setScreen] = useState<Screen>("menu");
-
-  const lastGameRef = useRef<GameId | null>(null);
-  const backButtonRef = useRef<HTMLButtonElement>(null);
   const playButtonRefs = useRef<Partial<Record<GameId, HTMLButtonElement | null>>>({});
 
-  // Move focus into the new screen so keyboard and screen reader users aren't left on a button that no longer exists.
+  // Back from a game: return focus to that game's Play button.
   useEffect(() => {
-    if (screen !== "menu") backButtonRef.current?.focus();
-    else if (lastGameRef.current) playButtonRefs.current[lastGameRef.current]?.focus();
-  }, [screen]);
+    if (navState?.fromGame) playButtonRefs.current[navState.fromGame]?.focus();
+  }, [navState]);
 
-  const changeScreen = (next: Screen) => {
-    // Errors are shared app-wide, so clear them so one game's error doesn't show up in the other.
+  const openGame = (game: GameInfo) => {
+    // Errors are shared app-wide, so clear them so the menu's error doesn't show up in the game.
     dispatch?.({ type: SET_ERROR, payload: { error: "" } });
-    if (next !== "menu") lastGameRef.current = next;
-    setScreen(next);
+    const state: GameNavState = { fromMenu: true };
+    navigate({ pathname: game.path, search: location.search }, { state });
   };
 
-  if (screen === "menu") {
-    return (
-      <main className="wh-app gm-menu">
-        <h1 className="wh-title">Daily Challenges</h1>
-        <p className="p2 gm-subtitle">Pick a game to play.</p>
-        <ul className="gm-list">
-          {GAMES.map((game) => (
-            <li key={game.id} className="wh-panel gm-card">
-              <h2 className="h3">{game.name}</h2>
-              <p className="p2">{game.description}</p>
-              <button
-                ref={(el) => (playButtonRefs.current[game.id] = el)}
-                type="button"
-                className="btn wh-btn"
-                onClick={() => changeScreen(game.id)}
-              >
-                Play {game.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </main>
-    );
-  }
-
   return (
-    <div className={`gm-screen gm-screen--${screen}`}>
-      <nav className="gm-nav" aria-label="Games">
-        <button ref={backButtonRef} type="button" className="btn wh-btn wh-btn--outline wh-btn--small" onClick={() => changeScreen("menu")}>
-          <span aria-hidden="true">← </span>All games
-        </button>
-      </nav>
-      {screen === "wordhunt" ? <WordHunt /> : <WordQuestHome />}
-    </div>
+    <main className="dc-app dc-menu">
+      <h1 className="dc-logo">
+        <img src="/dailychallenges.png" alt="Daily Challenges Logo" />
+      </h1>
+      <p className="pt-2 p2 dc-subtitle">Pick a game to play.</p>
+      <ul className="dc-list">
+        {Object.values(GAMES).map((game) => (
+          <li key={game.id} className="dc-panel dc-card">
+            <img src={game.logo} alt={game.name} className="max-w-[200px] mx-auto" />
+            <p className="p2">{game.description}</p>
+            <button
+              ref={(el) => (playButtonRefs.current[game.id] = el)}
+              type="button"
+              className="btn dc-btn"
+              onClick={() => openGame(game)}
+            >
+              Play {game.name}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </main>
   );
 };
 

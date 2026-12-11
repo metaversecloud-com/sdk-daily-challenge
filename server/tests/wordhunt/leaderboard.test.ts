@@ -28,7 +28,7 @@ const credentials = {
   sceneDropId: "s",
   visitorId: 1,
 } as any;
-const makeGame = (score: number, date = today) => ({ score, board: { date } } as any);
+const makeGame = (score: number, date = today) => ({ score, board: { date } }) as any;
 
 const mockAsset = (dailyLeaderboard?: object) => {
   const asset = { dataObject: { dailyLeaderboard }, updateDataObject: jest.fn().mockResolvedValue({}) };

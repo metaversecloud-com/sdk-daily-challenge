@@ -25,7 +25,7 @@ import {
   WordHuntModeStatus,
   WordHuntStats,
   WordHuntSubmitResult,
-} from "@shared/types/wordhunt/WordHuntTypes.js";
+} from "@shared/wordhunt/WordHuntTypes.js";
 import { getMedal, isGoldenWord, scoreGoldenWord } from "@shared/wordhunt/golden.js";
 import {
   buildAnalyticsResponse,
@@ -42,13 +42,21 @@ import {
   recordFinishedGoldenGame,
 } from "../utils/badges.js";
 import { getBoardDate, getDailyBoard, getDailyWordPoints, getWordFromPath } from "../utils/board.js";
-import { getPointsForWord, GAME_DURATION_MS, LEADERBOARD_SIZE, MIN_WORD_LENGTH, SUBMISSION_GRACE_MS } from "../utils/constants.js";
+import {
+  getPointsForWord,
+  GAME_DURATION_MS,
+  LEADERBOARD_SIZE,
+  MIN_WORD_LENGTH,
+  SUBMISSION_GRACE_MS,
+} from "../utils/constants.js";
 import { isValidWord } from "../utils/dictionary.js";
 import { getGameMode, parseMode, UNKNOWN_MODE_ERROR } from "../utils/mode.js";
 import { getRevealedWordOfTheDay, getWordOfTheDay } from "../utils/wordOfTheDay.js";
 
 const PORT = Number(process.env.WORDHUNT_MOCK_PORT) || 3000;
-const GAME_DURATION = process.env.WORDHUNT_GAME_SECONDS ? Number(process.env.WORDHUNT_GAME_SECONDS) * 1000 : GAME_DURATION_MS;
+const GAME_DURATION = process.env.WORDHUNT_GAME_SECONDS
+  ? Number(process.env.WORDHUNT_GAME_SECONDS) * 1000
+  : GAME_DURATION_MS;
 
 // One game per visitor per mode, in memory.
 const games = new Map<string, WordHuntGame>();
@@ -101,7 +109,8 @@ const recordFinishAnalytics = (game: WordHuntGame) => {
       longWordsFound: game.foundWords.filter(({ word }) => word.length >= LONG_WORD_LENGTH).length,
       foundWordOfTheDay: game.foundWords.some(({ word }) => word === getWordOfTheDay(game.board.date, mode)?.word),
       ...(mode === "golden" && {
-        goldenLetterWordsFound: game.foundWords.filter(({ word }) => isGoldenWord(word, game.board.goldenLetter)).length,
+        goldenLetterWordsFound: game.foundWords.filter(({ word }) => isGoldenWord(word, game.board.goldenLetter))
+          .length,
         medal: getMedal(game.score, game.board.goals),
       }),
     }),
@@ -133,7 +142,11 @@ const getLeaderboard = (visitorId: string, mode: WordHuntMode) => {
     .map(([profileId, { name, score }]) => ({ profileId, name, score }))
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
     .map((entry, index) => ({ ...entry, rank: index + 1 }));
-  return { date, entries: ranked.slice(0, LEADERBOARD_SIZE), me: ranked.find((e) => e.profileId === visitorId) || null };
+  return {
+    date,
+    entries: ranked.slice(0, LEADERBOARD_SIZE),
+    me: ranked.find((e) => e.profileId === visitorId) || null,
+  };
 };
 
 const LATENCY_MS = Number(process.env.WORDHUNT_MOCK_LATENCY_MS) || 0;
@@ -169,6 +182,29 @@ const getModes = (visitorId: string) =>
     }),
   ) as Record<WordHuntMode, WordHuntModeStatus>;
 
+// Same shape as getWordHuntGameState (every mode from one read), so switching modes on the start screen needs no request.
+const getPageState = (visitorId: string) => {
+  const serverTime = Date.now();
+  const byMode = Object.fromEntries(
+    WORD_HUNT_MODES.map((forMode) => {
+      const modeGame = games.get(getGameKey(visitorId, forMode));
+      finalizeIfExpired(modeGame);
+      return [
+        forMode,
+        {
+          board: getDailyBoard(undefined, forMode),
+          game: modeGame || null,
+          serverTime,
+          wordOfTheDay: getRevealedWordOfTheDay(modeGame || null),
+          validWords: getValidWords(modeGame),
+          mode: forMode,
+        },
+      ];
+    }),
+  );
+  return { isAdmin: IS_ADMIN, modes: getModes(visitorId), byMode, badges: buildBadgeList(allStats.get(visitorId)) };
+};
+
 const server = http.createServer((req, res) => {
   let rawBody = "";
   req.on("data", (chunk) => (rawBody += chunk));
@@ -187,23 +223,12 @@ const server = http.createServer((req, res) => {
     const ok = (data: object) => sendJson(res, 200, { success: true, data: { ...data, serverTime: Date.now() } });
 
     switch (`${req.method} ${url.pathname}`) {
-      // The shared route (one for every challenge) that the client uses on word-games: Word Hunt only here.
+      // The shared route (one for every game): Word Hunt only here.
       case "GET /api/game-state":
         if (url.searchParams.get("game") !== "wordhunt") {
           return sendJson(res, 404, { success: false, error: "The Word Hunt mock only handles game=wordhunt" });
         }
-      // falls through
-      case "GET /api/wordhunt/game-state":
-        finalizeIfExpired(game);
-        return ok({
-          board,
-          game: game || null,
-          wordOfTheDay: getRevealedWordOfTheDay(game || null),
-          validWords: getValidWords(game),
-          isAdmin: IS_ADMIN,
-          mode,
-          modes: getModes(visitorId),
-        });
+        return ok(getPageState(visitorId));
 
       case "POST /api/wordhunt/admin/clear-leaderboard":
         if (!IS_ADMIN) return sendJson(res, 403, { success: false, error: "Only world admins can do that." });
@@ -224,15 +249,12 @@ const server = http.createServer((req, res) => {
         if (!IS_ADMIN) return sendJson(res, 403, { success: false, error: "Only world admins can do that." });
         for (const forMode of WORD_HUNT_MODES) games.delete(getGameKey(visitorId, forMode));
         replayDates.set(visitorId, board.date);
-        return ok({ board: getDailyBoard(), game: null, isAdmin: true, mode: "classic", modes: getModes(visitorId) });
+        return ok(getPageState(visitorId));
 
       case "GET /api/wordhunt/leaderboard":
         finalizeIfExpired(game);
         if (game?.endedAt) recordScore(visitorId, displayName, game);
         return ok(getLeaderboard(visitorId, mode));
-
-      case "GET /api/wordhunt/badges":
-        return ok({ badges: buildBadgeList(allStats.get(visitorId)) });
 
       case "POST /api/wordhunt/start": {
         // One game per daily board: a finished game on today's board is returned instead of starting a new one.
@@ -304,7 +326,15 @@ const server = http.createServer((req, res) => {
           newBadges = recordFinish(visitorId, game);
           recordFinishAnalytics(game);
         }
-        return ok({ board, game, newBadges, wordOfTheDay: getRevealedWordOfTheDay(game), mode, modes: getModes(visitorId) });
+        return ok({
+          board,
+          game,
+          newBadges,
+          badges: buildBadgeList(allStats.get(visitorId)),
+          wordOfTheDay: getRevealedWordOfTheDay(game),
+          mode,
+          modes: getModes(visitorId),
+        });
       }
 
       default:

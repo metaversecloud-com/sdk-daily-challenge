@@ -147,7 +147,7 @@ export const ConfirmationModal = ({ title, message, onConfirm, onClose }: Confir
 };
 ```
 
-Focus trapping (Tab cycling) is omitted above for brevity; for production modals add a small util or use [`focus-trap-react`](https://github.com/focus-trap/focus-trap-react). The protected boilerplate `ConfirmationModal` already implements Escape + overlay click — extend the same pattern in custom modals.
+Focus trapping (Tab cycling) is omitted above for brevity; for production modals add a small util or use [`focus-trap-react`](https://github.com/focus-trap/focus-trap-react). The boilerplate `ConfirmationModal` already implements Escape + overlay click — extend the same pattern in custom modals.
 
 ### Toasts and live announcements
 
@@ -263,7 +263,7 @@ Before merging:
 
 ## When in doubt
 
-- Look at how the existing protected components (`PageContainer`, `ConfirmationModal`) are structured and follow the same conventions.
+- Look at how the existing standard components (`PageContainer`, `ConfirmationModal`) are structured and follow the same conventions.
 - The shipped SDK CSS classes are accessible by default — using them is almost always more accessible than writing a Tailwind/custom equivalent.
 - If a layout requires a custom interactive widget (combobox, drag-and-drop list, custom slider), reach for an accessible primitive library (Radix, React Aria) rather than inventing the keyboard/aria contract from scratch.
 

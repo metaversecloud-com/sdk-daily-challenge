@@ -1,37 +1,78 @@
+import {
+  WORD_HUNT_MODES,
+  WordHuntGame,
+  WordHuntGameStateResponse,
+  WordHuntMode,
+  WordHuntPageState,
+} from "@shared/wordhunt/WordHuntTypes.js";
 import { Request } from "express";
-import { WordHuntGameStateResponse } from "@shared/types/wordhunt/WordHuntTypes.js";
 import { getCredentials } from "@utils/index.js";
 import { getDailyBoard } from "./board.js";
 import { finalizeIfExpired, finishGame, getValidWordsForGame, getWordHuntVisitor } from "./gameState.js";
-import { parseMode } from "./mode.js";
 import { getRevealedWordOfTheDay } from "./wordOfTheDay.js";
+import { getWordHuntBadgeList, grantMissingBadges } from "./getWordHuntBadges.js";
 
-/**
- * Today's board and the player's game for `?mode=classic|golden` (classic if missing), plus each mode's status.
- * A game whose timer ran out is finished (and scored) here. Used by both GET /game-state?game=wordhunt and
- * GET /wordhunt/game-state.
- */
-export const getWordHuntGameState = async (
-  credentials: ReturnType<typeof getCredentials>,
-  query: Request["query"] = {},
-): Promise<WordHuntGameStateResponse> => {
-  const mode = parseMode(query.mode);
-  if (!mode) throw { status: 400, message: "Unknown Word Hunt mode." };
+type Credentials = ReturnType<typeof getCredentials>;
+
+/** One mode's board and game, in the same shape that mode's actions (start, end) return. */
+export const getWordHuntModeState = (
+  mode: WordHuntMode,
+  game: WordHuntGame | null,
+  serverTime = Date.now(),
+): WordHuntGameStateResponse => {
   const board = getDailyBoard(undefined, mode);
-
-  // Loads visitor details so the response can say whether the player is a world admin (shows the admin tools).
-  const { visitor, game, stats, modes } = await getWordHuntVisitor(credentials, { shouldGetVisitorDetails: true, mode });
-  // finishGame also records the score on today's leaderboard.
-  if (finalizeIfExpired(game)) await finishGame({ credentials, visitor, game: game!, stats });
-
   return {
     board,
     game,
-    serverTime: Date.now(),
+    serverTime,
     wordOfTheDay: getRevealedWordOfTheDay(game),
     validWords: getValidWordsForGame(game, board.date),
-    isAdmin: !!visitor.isAdmin,
     mode,
-    modes,
   };
+};
+
+/**
+ * Word Hunt's page state (GET /game-state?game=wordhunt): today's board and game for every mode plus the Badges tab,
+ * from one visitor read, so the client can switch modes or open Badges without another request. A game whose timer
+ * ran out is finished (and scored) here.
+ */
+export const getWordHuntGameState = async (
+  credentials: Credentials,
+  query: Request["query"] = {},
+): Promise<WordHuntPageState> => {
+  // Visitor details say whether the player is a world admin (shows the admin tools); the inventory says which badges
+  // they own.
+  const { visitor, games, stats, modes, visitorInventory } = await getWordHuntVisitor(credentials, {
+    shouldGetVisitorDetails: true,
+    includeInventory: true,
+  });
+  const ownedNames = Object.keys(visitorInventory || {});
+  // Checked against the stats as loaded: badges earned by finishing an expired game below are granted by finishGame.
+  await grantMissingBadges({ credentials, visitor, stats, ownedNames });
+
+  // One at a time, so each finished game's stats build on the last. finishGame also records the score on today's
+  // leaderboard.
+  let latestStats = stats;
+  for (const mode of WORD_HUNT_MODES) {
+    const game = games[mode];
+    if (game && finalizeIfExpired(game)) {
+      ({ stats: latestStats } = await finishGame({ credentials, visitor, game, stats: latestStats }));
+      modes[mode] = "finished";
+    }
+  }
+
+  const serverTime = Date.now();
+  const byMode = Object.fromEntries(
+    WORD_HUNT_MODES.map((mode) => [mode, getWordHuntModeState(mode, games[mode], serverTime)]),
+  ) as Record<WordHuntMode, WordHuntGameStateResponse>;
+
+  // Topia adds ?forceRefreshInventory=true to the iframe URL after new badge items are uploaded.
+  const badges = await getWordHuntBadgeList({
+    credentials,
+    stats: latestStats,
+    ownedNames,
+    forceRefreshInventory: query.forceRefreshInventory === "true",
+  });
+
+  return { serverTime: Date.now(), isAdmin: !!visitor.isAdmin, modes, byMode, badges };
 };

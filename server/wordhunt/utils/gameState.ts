@@ -9,7 +9,7 @@ import {
   WordHuntStats,
   WordHuntStoredGame,
   WordHuntVisitorData,
-} from "@shared/types/wordhunt/WordHuntTypes.js";
+} from "@shared/wordhunt/WordHuntTypes.js";
 import { getVisitor } from "@utils/getVisitor.js";
 import { standardizeError } from "@utils/standardizeError.js";
 import { Visitor } from "@utils/topiaInit.js";
@@ -92,7 +92,8 @@ const getModeStatus = (game: WordHuntGame | null, today: string): WordHuntModeSt
 
 /**
  * Loads the visitor and their Word Hunt data for `mode`, which lives on the visitor data object under the
- * per-world key `${urlSlug}-${sceneDropId}` (initialized by getVisitor). Also returns each mode's status for today.
+ * per-world key `${urlSlug}-${sceneDropId}` (initialized by getVisitor). Also returns every mode's game (`games`)
+ * and each mode's status for today, all from the same read.
  * Lifetime `stats` are classic only (golden games don't count toward stats or badges).
  */
 export const getWordHuntVisitor = async (
@@ -125,9 +126,9 @@ export const getWordHuntVisitor = async (
     const game = games[mode];
     const stats = wordhunt?.stats as WordHuntStats | undefined;
     const replayDate = modeData(mode)?.replayDate;
-    cacheGame(credentials, mode, game);
+    for (const forMode of WORD_HUNT_MODES) cacheGame(credentials, forMode, games[forMode]);
 
-    return { visitor, game, stats, replayDate, modes, visitorInventory };
+    return { visitor, game, games, stats, replayDate, modes, visitorInventory };
   } catch (error) {
     throw standardizeError(error);
   }
@@ -283,7 +284,8 @@ export const getValidWordsForGame = (game: WordHuntGame | null, today: string) =
  * Records a game that has just ended on today's leaderboard for its mode, saves it with the player's updated
  * lifetime stats, then grants any badges those stats unlocked (including CROWN! if a classic score tops today's
  * leaderboard). Golden games only update the golden bests, so they can earn the golden badges but nothing else.
- * Returns the names of the newly earned badges. Leaderboard and badge problems never fail the request.
+ * Returns the names of the newly earned badges and the updated stats. Leaderboard and badge problems never fail the
+ * request.
  */
 export const finishGame = async ({
   credentials,
@@ -310,5 +312,5 @@ export const finishGame = async ({
   // Recorded in the background; never fails or slows down the request.
   void recordGameFinished(credentials, game);
   await grantBadges({ credentials, visitor, names: newBadges });
-  return newBadges;
+  return { newBadges, stats: nextStats };
 };

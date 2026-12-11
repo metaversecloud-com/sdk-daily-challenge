@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { errorHandler, getCredentials } from "@utils/index.js";
-import { getWordQuestVisitorData } from "./getWordQuestVisitorData.js";
+import { getWordQuestVisitorData } from "../utils/getWordQuestVisitorData.js";
 import { evaluateGuess } from "../utils/evaluateGuess.js";
 import { WORD_BANK_SET, WORD_LENGTH } from "../utils/words.js";
 import { getAnswerPool } from "../utils/answerPool.js";

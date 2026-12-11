@@ -1,20 +1,61 @@
-import type { BadgeType } from "@shared/types/WordQuestTypes";
+// components
+import { Badges, BadgeSection } from "@/components/Badges";
+
+// types
+import type { BadgeType } from "@shared/wordquest/WordQuestTypes";
 
 // Badge names, grouped for display. Must match the ecosystem item names.
-const GROUPS: { title: string; names: string[] }[] = [
+const GROUPS: { id: string; title: string; note: string; names: string[] }[] = [
   {
-    title: "Daily word",
-    names: ["First Win", "Hot Streak", "Week Warrior", "Month Master", "Hole in One", "Quick Draw", "Close Call", "Regular", "Century"],
+    id: "daily",
+    title: "Daily word badges",
+    note: "Earned by playing the Daily word.",
+    names: [
+      "First Win",
+      "Hot Streak",
+      "Week Warrior",
+      "Month Master",
+      "Hole in One",
+      "Quick Draw",
+      "Close Call",
+      "Regular",
+      "Century",
+    ],
   },
   {
-    title: "Timed",
-    names: ["First Tick", "Beat the Clock", "Speed Demon", "Photo Finish", "Efficient", "Podium (Timed)", "Time Keeper"],
+    id: "timed",
+    title: "Timed badges",
+    note: "Earned by playing Timed runs.",
+    names: [
+      "First Tick",
+      "Beat the Clock",
+      "Speed Demon",
+      "Photo Finish",
+      "Efficient",
+      "Podium (Timed)",
+      "Time Keeper",
+    ],
   },
   {
-    title: "One Shot",
-    names: ["Opening Shot", "Survivor", "Sharpshooter", "Lucky Strike", "Nerves of Steel", "Podium (One Shot)", "Iron Will"],
+    id: "oneshot",
+    title: "One Shot badges",
+    note: "Earned by playing One Shot runs.",
+    names: [
+      "Opening Shot",
+      "Survivor",
+      "Sharpshooter",
+      "Lucky Strike",
+      "Nerves of Steel",
+      "Podium (One Shot)",
+      "Iron Will",
+    ],
   },
-  { title: "Across modes", names: ["All-Rounder", "Triple Threat", "Daily Devotion"] },
+  {
+    id: "all",
+    title: "Across modes",
+    note: "Earned by playing every mode.",
+    names: ["All-Rounder", "Triple Threat", "Daily Devotion"],
+  },
 ];
 
 interface Props {
@@ -24,70 +65,32 @@ interface Props {
 
 export const WordQuestBadges = ({ badges, owned }: Props) => {
   const all = badges ?? {};
-  if (Object.keys(all).length === 0) return <p className="p3">No badges available yet.</p>;
 
   // Anything in the ecosystem that isn't in a group still shows up, under "Other"
   const grouped = new Set(GROUPS.flatMap((g) => g.names));
   const other = Object.keys(all).filter((name) => !grouped.has(name));
-  const groups = [...GROUPS, ...(other.length ? [{ title: "Other", names: other }] : [])]
-    .map((g) => ({ title: g.title, items: g.names.map((n) => all[n]).filter(Boolean) as BadgeType[] }))
-    .filter((g) => g.items.length > 0);
+  const groups = [...GROUPS, ...(other.length ? [{ id: "other", title: "Other", note: "", names: other }] : [])];
 
-  const total = groups.reduce((n, g) => n + g.items.length, 0);
-  const earnedTotal = groups.reduce((n, g) => n + g.items.filter((b) => owned?.[b.name]).length, 0);
+  const sections: BadgeSection[] = groups.map(({ id, title, note, names }) => ({
+    id,
+    title,
+    note: note || undefined,
+    groups: [
+      {
+        id,
+        badges: names
+          .map((name) => all[name])
+          .filter(Boolean)
+          .map((badge) => ({
+            id: `${id}-${badge.id}`,
+            name: badge.name,
+            description: badge.description,
+            image: badge.icon,
+            earned: !!owned?.[badge.name],
+          })),
+      },
+    ],
+  }));
 
-  return (
-    <div className="wordquest-badges">
-          <div className="wordquest-badges-summary">
-      <div className="wordquest-badges-summary-text">
-        <span className="wordquest-badges-summary-count">{earnedTotal}</span>
-        <span className="wordquest-badges-summary-of"> of {total} badges earned</span>
-      </div>
-      <div
-        className="wordquest-badges-bar"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={earnedTotal}
-        aria-label="Badges earned"
-      >
-        <div className="wordquest-badges-bar-fill" style={{ width: `${total ? (earnedTotal / total) * 100 : 0}%` }} />
-      </div>
-    </div>
-
-      {groups.map((group) => (
-        <section key={group.title} className="wordquest-badge-group" aria-label={group.title}>
-          <h3 className="wordquest-badge-group-title">
-            {group.title}{" "}
-            <span className="wordquest-badge-group-count">
-              {group.items.filter((b) => owned?.[b.name]).length}/{group.items.length}
-            </span>
-          </h3>
-          <ul className="wordquest-badge-grid">
-            {group.items.map((badge) => {
-              const earned = !!owned?.[badge.name];
-              return (
-                                <li
-                  key={badge.name}
-                  className={earned ? "wordquest-badge tooltip is-earned" : "wordquest-badge tooltip"}
-                  tabIndex={0}
-                >
-                  {badge.description && (
-                    <span className="tooltip-content p3" style={{ width: "115px" }}>
-                      {badge.description}
-                    </span>
-                  )}
-                  <img src={badge.icon} alt="" width={72} height={72} loading="lazy" />
-                  <span className="p3 wordquest-badge-name">{badge.name}</span>
-                  <span className="sr-only">
-                    {earned ? "Earned." : "Not earned yet."} {badge.description}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-    </div>
-  );
+  return <Badges sections={sections} />;
 };

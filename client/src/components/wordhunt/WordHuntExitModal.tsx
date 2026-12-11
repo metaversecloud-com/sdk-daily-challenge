@@ -45,10 +45,10 @@ export const WordHuntExitModal = ({ onConfirm, onClose }: WordHuntExitModalProps
           You'll keep the points and words you've found so far.
         </p>
         <div className="actions">
-          <button ref={cancelButtonRef} type="button" className="btn wh-btn wh-btn--outline" onClick={onClose}>
+          <button ref={cancelButtonRef} type="button" className="btn dc-btn dc-btn--outline" onClick={onClose}>
             Keep playing
           </button>
-          <button ref={confirmButtonRef} type="button" className="btn wh-btn" onClick={onConfirm}>
+          <button ref={confirmButtonRef} type="button" className="btn dc-btn" onClick={onConfirm}>
             End game
           </button>
         </div>

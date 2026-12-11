@@ -1,9 +1,9 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 
 // components
-import { AdminIconButton, Confetti, Loading } from "@/components";
+import { Confetti, PageContainer } from "@/components";
 import {
-  WordHuntAdminModal,
+  WordHuntAdmin,
   WordHuntBadges,
   WordHuntExitModal,
   WordHuntGoldenStatus,
@@ -20,19 +20,22 @@ import { ErrorType } from "@/context/types";
 
 // types
 import {
+  WordHuntBadge,
   WordHuntBoard,
   WordHuntGame,
   WordHuntGameStateResponse,
   WordHuntMode,
   WordHuntModeStatus,
+  WordHuntPageState,
   WordHuntSubmitResult,
   WordHuntSubmitWordResponse,
   WordHuntWordOfTheDay,
-} from "@shared/types/wordhunt/WordHuntTypes";
+} from "@shared/wordhunt/WordHuntTypes";
 import { scoreGoldenWord } from "@shared/wordhunt/golden";
 
 // utils
-import { backendAPI, setErrorMessage } from "@/utils";
+import { backendAPI, setErrorMessage, setGameState } from "@/utils";
+import { GAMES } from "@/utils/games";
 
 type Phase = "loading" | "start" | "playing" | "ending" | "results";
 type Feedback = { type: "success" | "error"; text: string; id: number } | null;
@@ -50,6 +53,16 @@ const FEEDBACK_MESSAGES: Record<Exclude<WordHuntSubmitResult, "valid">, string> 
 
 const isFinishedToday = ({ board, game }: WordHuntGameStateResponse) =>
   !!game && !!game.endedAt && game.board.date === board.date;
+
+/**
+ * The list sent when a game ends is built from the player's stats alone, so a badge that's only in their inventory
+ * (earned some other way) stays earned from the list loaded with the page.
+ */
+const mergeBadges = (current: WordHuntBadge[] | null, next: WordHuntBadge[]) =>
+  next.map((badge) => ({
+    ...badge,
+    earned: badge.earned || !!current?.find((existing) => existing.slug === badge.slug)?.earned,
+  }));
 
 // Remembers the last mode picked on this device (a convenience only; storage can be unavailable).
 const MODE_STORAGE_KEY = "wordhunt-mode";
@@ -75,7 +88,7 @@ const formatTime = (ms: number) => {
 
 export const WordHunt = () => {
   const dispatch = useContext(GlobalDispatchContext);
-  const { error, hasInteractiveParams } = useContext(GlobalStateContext);
+  const { hasInteractiveParams } = useContext(GlobalStateContext);
 
   const [phase, setPhase] = useState<Phase>("loading");
   const [mode, setMode] = useState<WordHuntMode>(loadSavedMode);
@@ -91,14 +104,11 @@ export const WordHunt = () => {
   const [showExitModal, setShowExitModal] = useState(false);
   const [tab, setTab] = useState<WordHuntTab>("play");
   const [newBadges, setNewBadges] = useState<string[]>([]);
+  // The Badges tab's list: loaded with the page and updated when a game ends
+  const [badges, setBadges] = useState<WordHuntBadge[] | null>(null);
   // Confetti plays when a game finishes on this screen, not every time a player reopens today's results.
   const [justFinished, setJustFinished] = useState(false);
-  // World admins get testing tools (clear the leaderboard, replay today's board). The server re-checks every action.
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [showAdminModal, setShowAdminModal] = useState(false);
   const [leaderboardVersion, setLeaderboardVersion] = useState(0);
-  const [adminNotice, setAdminNotice] = useState("");
-  const adminBarRef = useRef<HTMLDivElement>(null);
 
   // Difference between the server clock and this device's clock, so the timer matches the server.
   const clockOffsetRef = useRef(0);
@@ -109,27 +119,50 @@ export const WordHunt = () => {
   const gameRef = useRef<WordHuntGame | null>(null);
   const isEndingRef = useRef(false);
   const announcedRef = useRef(new Set<number>());
+  // Each mode's latest state from the server, so switching modes on the start screen needs no request.
+  const modeStatesRef = useRef<Partial<Record<WordHuntMode, WordHuntGameStateResponse>>>({});
 
-  const applyGameState = (data: WordHuntGameStateResponse) => {
-    clockOffsetRef.current = data.serverTime - Date.now();
+  /** Shows one mode's board and game. */
+  const showModeState = useCallback((data: WordHuntGameStateResponse) => {
     gameRef.current = data.game;
     setGame(data.game);
     setBoard(data.board);
     validWordsRef.current = data.validWords ?? null;
     // The server only includes the word of the day once the game has ended.
     if (data.wordOfTheDay) setWordOfTheDay(data.wordOfTheDay);
-    if (data.isAdmin !== undefined) setIsAdmin(data.isAdmin);
     if (data.modes) setModes(data.modes);
     if (data.mode) setMode(data.mode);
+  }, []);
+
+  /** A mode's state just sent by the server: syncs the clock, remembers it for that mode, and shows it. */
+  const applyGameState = useCallback(
+    (data: WordHuntGameStateResponse) => {
+      clockOffsetRef.current = data.serverTime - Date.now();
+      if (data.mode) modeStatesRef.current[data.mode] = data;
+      showModeState(data);
+    },
+    [showModeState],
+  );
+
+  /**
+   * Every mode's state (page load, or an admin reset, which keeps the badges). Returns the state for `openMode`,
+   * which is now showing.
+   */
+  const applyPageState = (page: WordHuntPageState | Omit<WordHuntPageState, "badges">, openMode: WordHuntMode) => {
+    clockOffsetRef.current = page.serverTime - Date.now();
+    modeStatesRef.current = { ...page.byMode };
+    setModes(page.modes);
+    if ("badges" in page) setBadges(page.badges);
+    showModeState(page.byMode[openMode]);
+    return page.byMode[openMode];
   };
 
-  const fetchGameState = async (forMode: WordHuntMode) =>
-    // The shared game-state route (one for every challenge) with Word Hunt's mode.
-    (await backendAPI.get("/game-state", { params: { game: "wordhunt", mode: forMode } })).data.data as WordHuntGameStateResponse;
-
-  /** Admin reset: today's game was deleted, so go back to the start screen as if the player hadn't played. */
-  const handlePlayReset = (data: WordHuntGameStateResponse) => {
-    applyGameState(data);
+  /**
+   * Admin reset: today's games were deleted, so the start screen (shown when the admin leaves the admin view) is as
+   * if the player hadn't played.
+   */
+  const handlePlayReset = (page: Omit<WordHuntPageState, "badges">) => {
+    applyPageState(page, "classic");
     saveMode("classic");
     setWordOfTheDay(null);
     setNewBadges([]);
@@ -138,15 +171,7 @@ export const WordHunt = () => {
     setTab("play");
     setPhase("start");
     setLeaderboardVersion((version) => version + 1);
-    // The popup belongs to the results screen, so close it and confirm on the start screen instead.
-    setShowAdminModal(false);
-    setAdminNotice("Your games for today were reset (both modes). Start a new one whenever you're ready.");
   };
-
-  // After a reset the old gear button is gone, so put focus on the start screen's gear.
-  useEffect(() => {
-    if (adminNotice) adminBarRef.current?.querySelector("button")?.focus();
-  }, [adminNotice]);
 
   /**
    * Adds, removes, or rescores a found word on this device's copy of the game (the score follows the found words).
@@ -175,16 +200,23 @@ export const WordHunt = () => {
     if (!hasInteractiveParams) return;
     (async () => {
       try {
-        let data = await fetchGameState(mode);
-        // A game in progress in the other mode (e.g. the drawer was closed mid-game) is resumed first.
-        const inProgress = data.modes && (Object.keys(data.modes) as WordHuntMode[]).find((m) => data.modes![m] === "in_progress");
-        if (inProgress && inProgress !== data.mode) data = await fetchGameState(inProgress);
-        applyGameState(data);
+        // One request loads every mode, so switching modes later needs no request.
+        // Topia adds ?forceRefreshInventory=true to the iframe URL after uploading new badge items.
+        const forceRefreshInventory = new URLSearchParams(window.location.search).get("forceRefreshInventory");
+        const response = await backendAPI.get("/game-state", {
+          params: { game: "wordhunt", ...(forceRefreshInventory === "true" && { forceRefreshInventory }) },
+        });
+        const page = response.data.data as WordHuntPageState;
+        // World admins get the admin gear (PageContainer) with testing tools. The server re-checks every action.
+        setGameState(dispatch, { isAdmin: page.isAdmin });
+        // A game in progress in either mode (e.g. the drawer was closed mid-game) is resumed first.
+        const inProgress = (Object.keys(page.modes) as WordHuntMode[]).find((m) => page.modes[m] === "in_progress");
+        const data = applyPageState(page, inProgress ?? mode);
 
         const isInProgress = data.game && !data.game.endedAt && data.game.endsAt > data.serverTime;
         // One game per mode per day: once both modes are played, go straight to the results; otherwise show the
         // start screen so the player can pick the mode they haven't played yet.
-        const allPlayed = data.modes && Object.values(data.modes).every((status) => status === "finished");
+        const allPlayed = Object.values(page.modes).every((status) => status === "finished");
         setPhase(isInProgress ? "playing" : allPlayed && isFinishedToday(data) ? "results" : "start");
       } catch (error) {
         setErrorMessage(dispatch, error as ErrorType);
@@ -194,17 +226,14 @@ export const WordHunt = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasInteractiveParams]);
 
-  /** Start screen: switch modes and load that mode's board, game, and leaderboard. */
-  const handleModeChange = async (nextMode: WordHuntMode) => {
+  /** Start screen: switch modes and show that mode's board and game (already loaded with the page). */
+  const handleModeChange = (nextMode: WordHuntMode) => {
     if (nextMode === mode) return;
     setMode(nextMode);
     saveMode(nextMode);
     setWordOfTheDay(null);
-    try {
-      applyGameState(await fetchGameState(nextMode));
-    } catch (error) {
-      setErrorMessage(dispatch, error as ErrorType);
-    }
+    const saved = modeStatesRef.current[nextMode];
+    if (saved) showModeState(saved);
   };
 
   const viewResults = () => {
@@ -234,7 +263,6 @@ export const WordHunt = () => {
       }
       isEndingRef.current = false;
       announcedRef.current = new Set();
-      setAdminNotice("");
       setNewBadges([]);
       setFeedback(null);
       setCurrentWord("");
@@ -262,14 +290,16 @@ export const WordHunt = () => {
         { params: { mode: gameRef.current.mode ?? "classic" } },
       );
       applyGameState(response.data.data);
-      setNewBadges((response.data.data as WordHuntGameStateResponse).newBadges ?? []);
+      const ended = response.data.data as WordHuntGameStateResponse;
+      setNewBadges(ended.newBadges ?? []);
+      if (ended.badges) setBadges((current) => mergeBadges(current, ended.badges!));
     } catch (error) {
       setErrorMessage(dispatch, error as ErrorType);
     }
     setTab("play");
     setJustFinished(true);
     setPhase("results");
-  }, [dispatch]);
+  }, [dispatch, applyGameState]);
 
   // Countdown timer
   useEffect(() => {
@@ -359,19 +389,27 @@ export const WordHunt = () => {
       );
     const submit = (async () => {
       try {
-        const response = await backendAPI.post("/wordhunt/submit-word", { gameId, path }, { params: { mode: gameMode } });
+        const response = await backendAPI.post(
+          "/wordhunt/submit-word",
+          { gameId, path },
+          { params: { mode: gameMode } },
+        );
         const data = response.data.data as WordHuntSubmitWordResponse;
         clockOffsetRef.current = data.serverTime - Date.now();
         if (gameRef.current?.gameId !== gameId) return;
 
         if (data.result === "valid") {
           if (!isOptimistic) {
-            updateFoundWords((foundWords) => [...foundWords, { word: data.word, points: data.points }], data.goldenStreak);
+            updateFoundWords(
+              (foundWords) => [...foundWords, { word: data.word, points: data.points }],
+              data.goldenStreak,
+            );
             showSuccess(data.points, data.multiplier);
           } else if (data.points !== optimisticPoints) {
             // Rare (e.g. words sent so fast the server saw them in a different order): use the server's points.
             updateFoundWords(
-              (foundWords) => foundWords.map((found) => (found.word === word ? { ...found, points: data.points } : found)),
+              (foundWords) =>
+                foundWords.map((found) => (found.word === word ? { ...found, points: data.points } : found)),
               data.goldenStreak,
             );
           }
@@ -393,38 +431,16 @@ export const WordHunt = () => {
     submit.finally(() => pendingSubmitsRef.current.delete(submit));
   };
 
-  if (phase === "loading") return <Loading />;
-
-  const errorMessage = error && <p className="p3 mt-4 text-center wh-feedback--error">{error}</p>;
-
-  // Only shown between games, so an admin can't reset a game they're in the middle of.
-  const adminTools = isAdmin && (
-    <>
-      <div className="wh-admin-bar" ref={adminBarRef}>
-        <AdminIconButton setShowSettings={() => setShowAdminModal(true)} showSettings={false} />
-      </div>
-      {adminNotice && (
-        <p className="wh-panel p3 mb-4" role="status">
-          {adminNotice}
-        </p>
-      )}
-      {showAdminModal && (
-        <WordHuntAdminModal
-          onClose={() => setShowAdminModal(false)}
-          onLeaderboardCleared={() => setLeaderboardVersion((version) => version + 1)}
-          onPlayReset={handlePlayReset}
-        />
-      )}
-    </>
-  );
-
+  const isInGame = phase === "playing" || phase === "ending";
   // Golden mode gets its own warm gold look (see wordhunt.css).
   const appClass = `wh-app ${mode === "golden" ? "wh-app--golden" : ""}`;
 
-  if (phase === "start" || !board) {
-    return (
+  let content;
+  if (phase === "loading") {
+    content = null;
+  } else if (phase === "start" || !board) {
+    content = (
       <main className={appClass}>
-        {adminTools}
         <WordHuntTabs active={tab} onChange={setTab} />
         <div id="wh-tabpanel" role="tabpanel" aria-labelledby={`wh-tab-${tab}`}>
           {tab === "play" ? (
@@ -439,25 +455,21 @@ export const WordHunt = () => {
               leaderboardRefreshKey={String(leaderboardVersion)}
             />
           ) : (
-            <WordHuntBadges />
+            <WordHuntBadges badges={badges} />
           )}
         </div>
-        {errorMessage}
       </main>
     );
-  }
-
-  if (phase === "results" && game) {
-    return (
+  } else if (phase === "results" && game) {
+    content = (
       <main className={`${appClass} relative`}>
         {justFinished && <Confetti />}
-        {adminTools}
         <WordHuntTabs active={tab} onChange={setTab} playLabel="Results" />
         <div id="wh-tabpanel" role="tabpanel" aria-labelledby={`wh-tab-${tab}`}>
           {tab === "play" ? (
             <>
               {newBadges.length > 0 && (
-                <div className="wh-panel mb-4" role="status">
+                <div className="dc-panel mb-4" role="status">
                   <h2 className="h4">
                     {newBadges.length === 1 ? "New badge earned!" : `${newBadges.length} new badges earned!`}
                   </h2>
@@ -466,7 +478,7 @@ export const WordHunt = () => {
                       <li key={name}>{name}</li>
                     ))}
                   </ul>
-                  <button type="button" className="btn wh-btn wh-btn--outline mt-2" onClick={() => setTab("badges")}>
+                  <button type="button" className="btn dc-btn dc-btn--outline mt-2" onClick={() => setTab("badges")}>
                     See my badges
                   </button>
                 </div>
@@ -479,73 +491,91 @@ export const WordHunt = () => {
               />
             </>
           ) : (
-            <WordHuntBadges refreshKey={game.gameId} />
+            <WordHuntBadges badges={badges} />
           )}
         </div>
-        {errorMessage}
+      </main>
+    );
+  } else {
+    const isLowTime = remainingMs <= 10_000;
+    content = (
+      <main className={appClass}>
+        <h1 className="sr-only">{game?.mode === "golden" ? "Word Hunt: Golden Letter" : "Word Hunt"}</h1>
+        <div className="wh-header">
+          <button
+            type="button"
+            className="btn dc-btn dc-btn--outline dc-btn--small"
+            onClick={() => setShowExitModal(true)}
+            disabled={phase !== "playing"}
+          >
+            Exit
+          </button>
+          <p className={`wh-timer ${isLowTime ? "wh-timer--low" : ""}`} role="timer" aria-label="Time remaining">
+            {formatTime(remainingMs)}
+          </p>
+        </div>
+        <p className="sr-only" role="status">
+          {timeAnnouncement}
+        </p>
+
+        <div className="dc-panel wh-score">
+          <span>Total Points:</span>
+          <span className="wh-score-value">{String(game?.score ?? 0).padStart(4, "0")}</span>
+        </div>
+
+        {game?.mode === "golden" && <WordHuntGoldenStatus game={game} />}
+
+        <WordHuntGrid
+          tiles={game?.board.tiles ?? board.tiles}
+          size={game?.board.size ?? board.size}
+          goldenLetter={game?.board.goldenLetter}
+          disabled={phase !== "playing"}
+          onPathChange={handlePathChange}
+          onSubmitPath={handleSubmitPath}
+          onHint={(message) => showFeedback("error", message)}
+        />
+
+        <div className="dc-panel wh-word" aria-live="off">
+          {currentWord ? (
+            <p className="wh-word-text">{currentWord.toUpperCase()}</p>
+          ) : (
+            <p className="wh-word-hint">
+              {phase === "ending" ? "Adding up your points…" : "Connect letters to make a word"}
+            </p>
+          )}
+        </div>
+
+        <p className={`wh-feedback ${feedback ? `wh-feedback--${feedback.type}` : ""}`} role="status">
+          {feedback && (
+            <span key={feedback.id} className={`inline-block ${feedback.type === "success" ? "wh-pop" : ""}`}>
+              <span aria-hidden="true">{feedback.type === "success" ? "✓ " : "✗ "}</span>
+              {feedback.text}
+            </span>
+          )}
+        </p>
+
+        {showExitModal && <WordHuntExitModal onConfirm={endGame} onClose={() => setShowExitModal(false)} />}
       </main>
     );
   }
 
-  const isLowTime = remainingMs <= 10_000;
-
   return (
-    <main className={appClass}>
-      <h1 className="sr-only">{game?.mode === "golden" ? "Word Hunt: Golden Letter" : "Word Hunt"}</h1>
-      <div className="wh-header">
-        <button
-          type="button"
-          className="btn wh-btn wh-btn--outline wh-btn--small"
-          onClick={() => setShowExitModal(true)}
-          disabled={phase !== "playing"}
-        >
-          Exit
-        </button>
-        <p className={`wh-timer ${isLowTime ? "wh-timer--low" : ""}`} role="timer" aria-label="Time remaining">
-          {formatTime(remainingMs)}
-        </p>
-      </div>
-      <p className="sr-only" role="status">
-        {timeAnnouncement}
-      </p>
-
-      <div className="wh-panel wh-score">
-        <span>Total Points:</span>
-        <span className="wh-score-value">{String(game?.score ?? 0).padStart(4, "0")}</span>
-      </div>
-
-      {game?.mode === "golden" && <WordHuntGoldenStatus game={game} />}
-
-      <WordHuntGrid
-        tiles={game?.board.tiles ?? board.tiles}
-        size={game?.board.size ?? board.size}
-        goldenLetter={game?.board.goldenLetter}
-        disabled={phase !== "playing"}
-        onPathChange={handlePathChange}
-        onSubmitPath={handleSubmitPath}
-        onHint={(message) => showFeedback("error", message)}
-      />
-
-      <div className="wh-panel wh-word" aria-live="off">
-        {currentWord ? (
-          <p className="wh-word-text">{currentWord.toUpperCase()}</p>
-        ) : (
-          <p className="wh-word-hint">{phase === "ending" ? "Adding up your points…" : "Connect letters to make a word"}</p>
-        )}
-      </div>
-
-      <p className={`wh-feedback ${feedback ? `wh-feedback--${feedback.type}` : ""}`} role="status">
-        {feedback && (
-          <span key={feedback.id} className={`inline-block ${feedback.type === "success" ? "wh-pop" : ""}`}>
-            <span aria-hidden="true">{feedback.type === "success" ? "✓ " : "✗ "}</span>
-            {feedback.text}
-          </span>
-        )}
-      </p>
-      {errorMessage}
-
-      {showExitModal && <WordHuntExitModal onConfirm={endGame} onClose={() => setShowExitModal(false)} />}
-    </main>
+    <PageContainer
+      game="wordhunt"
+      isLoading={phase === "loading"}
+      headerText={GAMES.wordhunt.name}
+      // The logo is left off during a game so the board has room; the game has its own screen reader heading.
+      headerImage={isInGame ? undefined : GAMES.wordhunt.logo}
+      adminContent={
+        <WordHuntAdmin
+          canResetPlay={!isInGame}
+          onLeaderboardCleared={() => setLeaderboardVersion((version) => version + 1)}
+          onPlayReset={handlePlayReset}
+        />
+      }
+    >
+      {content}
+    </PageContainer>
   );
 };
 

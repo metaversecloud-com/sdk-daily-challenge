@@ -40,20 +40,20 @@ sdk-ai-boilerplate/
 │   └── style-guide.md      # CSS/styling patterns
 ├── client/                 # React frontend (Vite)
 │   ├── src/
-│   │   ├── App.tsx         # Main app component (PROTECTED)
+│   │   ├── App.tsx         # Interactive params + routes (STANDARD)
 │   │   ├── components/     # Reusable components
 │   │   ├── pages/          # Route pages
 │   │   ├── context/        # Global state management
 │   │   └── utils/
-│   │       ├── backendAPI.ts   # API client (PROTECTED)
+│   │       ├── backendAPI.ts   # API client (STANDARD)
 │   │       └── topiaInit.ts    # Client-side SDK init
 │   └── package.json
 ├── server/                 # Express backend
 │   ├── controllers/        # Route handlers
 │   ├── utils/
 │   │   ├── topiaInit.ts    # SDK initialization (CRITICAL)
-│   │   ├── getCredentials.ts   # Credential extraction (PROTECTED)
-│   │   └── errorHandler.ts     # Error handling (PROTECTED)
+│   │   ├── getCredentials.ts   # Credential extraction (STANDARD)
+│   │   └── errorHandler.ts     # Error handling (STANDARD)
 │   ├── routes.ts           # API route definitions
 │   ├── index.ts            # Express server entry
 │   └── package.json
@@ -61,18 +61,18 @@ sdk-ai-boilerplate/
 └── .env.example            # Environment variable template
 ```
 
-### Protected Files
+### Standard Files
 
-These files should **not be modified** as they contain critical framework code:
+These are shared building blocks across every SDK app. Reuse them and keep their contracts; change them when your app needs it (e.g. add routes to `App.tsx`, restyle `PageContainer`'s header, put your admin settings in `AdminView`). Don't delete them or build a parallel version. Details: `.ai/rules.md` → `STANDARD FILES & PATTERNS`.
 
-| File | Purpose |
-|------|---------|
-| `client/src/App.tsx` | Main routing and layout |
-| `client/src/components/PageContainer.tsx` | Page wrapper component |
-| `client/src/utils/backendAPI.ts` | Axios client with credential injection |
-| `client/src/utils/setErrorMessage.ts` | Error state management |
-| `server/utils/getCredentials.ts` | Credential extraction from requests |
-| `server/utils/errorHandler.ts` | Standardized error responses |
+| File                                      | Purpose                                                      |
+| ----------------------------------------- | ------------------------------------------------------------ |
+| `client/src/App.tsx`                      | Interactive params, backend setup, one path route per drawer |
+| `client/src/components/PageContainer.tsx` | Page shell + standard admin toggle                           |
+| `client/src/utils/backendAPI.ts`          | Axios client with credential injection                       |
+| `client/src/utils/setErrorMessage.ts`     | Error state management                                       |
+| `server/utils/getCredentials.ts`          | Credential extraction from requests                          |
+| `server/utils/errorHandler.ts`            | Standardized error responses                                 |
 
 ---
 
@@ -108,14 +108,14 @@ GOOGLESHEETS_SHEET_ID=your_sheet_id
 
 ### Environment Variables Explained
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `INTERACTIVE_KEY` | Yes | Public key from Topia Gateway |
-| `INTERACTIVE_SECRET` | Yes | Secret key for JWT signing |
-| `INSTANCE_DOMAIN` | Yes | Topia API domain (usually `api.topia.io`) |
-| `INSTANCE_PROTOCOL` | Yes | Protocol (`https`) |
-| `API_KEY` | No | Admin API key for elevated permissions |
-| `GOOGLESHEETS_*` | No | Google Sheets integration for analytics |
+| Variable             | Required | Description                               |
+| -------------------- | -------- | ----------------------------------------- |
+| `INTERACTIVE_KEY`    | Yes      | Public key from Topia Gateway             |
+| `INTERACTIVE_SECRET` | Yes      | Secret key for JWT signing                |
+| `INSTANCE_DOMAIN`    | Yes      | Topia API domain (usually `api.topia.io`) |
+| `INSTANCE_PROTOCOL`  | Yes      | Protocol (`https`)                        |
+| `API_KEY`            | No       | Admin API key for elevated permissions    |
+| `GOOGLESHEETS_*`     | No       | Google Sheets integration for analytics   |
 
 ### Getting Your Interactive Credentials
 
@@ -143,6 +143,7 @@ npm run dev
 ```
 
 This runs both:
+
 - **Server**: `http://localhost:3000` (Express API)
 - **Client**: `http://localhost:5173` (Vite dev server)
 
@@ -380,12 +381,12 @@ This creates production builds in both `client/dist` and `server/build`.
 
 ### Hosting Recommendations
 
-| Provider | Best For |
-|----------|----------|
-| Vercel | Simple deployments, automatic HTTPS |
-| Railway | Full-stack apps with databases |
-| AWS/GCP | Production scale, custom infrastructure |
-| Heroku | Quick prototypes |
+| Provider | Best For                                |
+| -------- | --------------------------------------- |
+| Vercel   | Simple deployments, automatic HTTPS     |
+| Railway  | Full-stack apps with databases          |
+| AWS/GCP  | Production scale, custom infrastructure |
+| Heroku   | Quick prototypes                        |
 
 ---
 

@@ -4,7 +4,7 @@ import {
   WordHuntMode,
   WordHuntLeaderboardEntry,
   WordHuntLeaderboardResponse,
-} from "@shared/types/wordhunt/WordHuntTypes.js";
+} from "@shared/wordhunt/WordHuntTypes.js";
 import { errorHandler } from "@utils/errorHandler.js";
 import { getDroppedAsset } from "@utils/droppedAssets/getDroppedAsset.js";
 import { standardizeError } from "@utils/standardizeError.js";

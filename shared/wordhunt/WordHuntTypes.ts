@@ -75,6 +75,11 @@ export interface WordHuntGameStateResponse {
   serverTime: number;
   /** Names of badges the player earned by finishing this game (only set when a game was just finished). */
   newBadges?: string[];
+  /**
+   * The Badges tab's list with the finished game counted (only sent by POST /end). Built from stats alone, so a badge
+   * that's only in the player's inventory shows as earned here only if the client already had it as earned.
+   */
+  badges?: WordHuntBadge[];
   /** Today's word of the day. Only sent once the player's game on today's board has ended, so it can't be peeked at. */
   wordOfTheDay?: WordHuntWordOfTheDay;
   /**
@@ -83,12 +88,26 @@ export interface WordHuntGameStateResponse {
    * solver couldn't find.)
    */
   validWords?: Record<string, number>;
-  /** Whether the player is an admin of this world (shows the admin tools). Only sent by GET /game-state. */
-  isAdmin?: boolean;
   /** Which mode this response is for. */
   mode?: WordHuntMode;
-  /** Each mode's status for today, so the start screen can show both. Sent by GET /game-state and POST /start. */
+  /** Each mode's status for today, so the start screen can show both. Sent by POST /start and POST /end. */
   modes?: Record<WordHuntMode, WordHuntModeStatus>;
+}
+
+/**
+ * Everything Word Hunt needs when it opens (GET /game-state?game=wordhunt), and after an admin reset: every mode's
+ * board and game from a single visitor read, so switching modes on the start screen needs no request.
+ */
+export interface WordHuntPageState {
+  serverTime: number;
+  /** Whether the player is an admin of this world (shows the admin tools). */
+  isAdmin: boolean;
+  /** Each mode's status for today. */
+  modes: Record<WordHuntMode, WordHuntModeStatus>;
+  /** Each mode's state, in the same shape the mode's actions (start, end) return. */
+  byMode: Record<WordHuntMode, WordHuntGameStateResponse>;
+  /** The Badges tab's list. */
+  badges: WordHuntBadge[];
 }
 
 export type WordHuntPartOfSpeech = "noun" | "verb" | "adjective" | "adverb";
@@ -176,10 +195,6 @@ export interface WordHuntBadge {
   earned: boolean;
   /** Progress toward the badge, for badges that count something. */
   progress: { current: number; target: number } | null;
-}
-
-export interface WordHuntBadgesResponse {
-  badges: WordHuntBadge[];
 }
 
 export interface WordHuntLeaderboardEntry {

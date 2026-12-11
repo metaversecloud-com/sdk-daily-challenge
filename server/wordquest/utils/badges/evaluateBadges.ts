@@ -1,4 +1,4 @@
-import type { ChallengeRun, WordQuestStatsData } from "@shared/types/WordQuestTypes";
+import type { ChallengeRun, WordQuestStatsData } from "@shared/wordquest/WordQuestTypes";
 import { BADGES, type BadgeName } from "./badgeCatalog.js";
 
 /**

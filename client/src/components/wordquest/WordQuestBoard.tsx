@@ -1,4 +1,4 @@
-import { WordQuestGameState } from "@shared/types/WordQuestTypes";
+import { LetterState, WordQuestGameState } from "@shared/wordquest/WordQuestTypes";
 import { WordQuestTile } from "./WordQuestTile";
 
 interface Props {
@@ -13,7 +13,7 @@ export const WordQuestBoard = ({ gameState, currentGuess }: Props) => {
     const isCurrentRow = i === gameState.guesses.length && gameState.status === "playing";
 
     let letters: string[];
-    let states: (string | undefined)[];
+    let states: (LetterState | undefined)[];
 
     if (guessRow) {
       letters = guessRow.guess.split("");
@@ -27,13 +27,13 @@ export const WordQuestBoard = ({ gameState, currentGuess }: Props) => {
     }
 
     rows.push(
-      <div className="wordquest-row" key={i}>
+      <div className="wq-row" key={i}>
         {letters.map((letter, j) => (
-          <WordQuestTile key={j} letter={letter.trim()} state={states[j] as any} />
+          <WordQuestTile key={j} letter={letter.trim()} state={states[j]} />
         ))}
       </div>,
     );
   }
 
-  return <div className="wordquest-card">{rows}</div>;
+  return <div className="wq-card">{rows}</div>;
 };

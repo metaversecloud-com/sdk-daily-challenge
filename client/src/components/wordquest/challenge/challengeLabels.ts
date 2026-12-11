@@ -1,4 +1,4 @@
-import type { ChallengeGameState } from "@shared/types/WordQuestTypes";
+import type { ChallengeGameState } from "@shared/wordquest/WordQuestTypes";
 
 export const getResultHeading = (state: ChallengeGameState | null) => {
   if (!state) return "";

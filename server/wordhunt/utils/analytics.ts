@@ -1,5 +1,10 @@
 import { AnalyticType } from "@rtsdk/topia";
-import { WORD_HUNT_MODES, WordHuntAnalyticsCounters, WordHuntGame, WordHuntMode } from "@shared/types/wordhunt/WordHuntTypes.js";
+import {
+  WORD_HUNT_MODES,
+  WordHuntAnalyticsCounters,
+  WordHuntGame,
+  WordHuntMode,
+} from "@shared/wordhunt/WordHuntTypes.js";
 import { getMedal, isGoldenWord } from "@shared/wordhunt/golden.js";
 import { errorHandler } from "@utils/errorHandler.js";
 import { getDroppedAsset } from "@utils/droppedAssets/getDroppedAsset.js";
@@ -92,7 +97,12 @@ export const getGameFinishedAnalytics = (
     ...(mode === "golden" && goldenWords > 0 ? goldenOnly("letterWordsFound", goldenWords) : []),
     ...(medal ? goldenOnly(`${medal}Goals`) : []),
     ...newBadges.map(
-      (badge): AnalyticType => ({ analyticName: "badgesAwarded", profileId, urlSlug, uniqueKey: `${profileId}-${badge}` }),
+      (badge): AnalyticType => ({
+        analyticName: "badgesAwarded",
+        profileId,
+        urlSlug,
+        uniqueKey: `${profileId}-${badge}`,
+      }),
     ),
   ];
 };
@@ -148,11 +158,16 @@ export const recordGameFinished = async (credentials: Credentials, game: WordHun
  * Counters, rates and averages over the last `days` board days (newest first) plus their totals, for one mode or
  * for every mode added together ("all").
  */
-export const getAnalyticsSummary = async (credentials: Credentials, days: number, mode: WordHuntMode | "all" = "all") => {
+export const getAnalyticsSummary = async (
+  credentials: Credentials,
+  days: number,
+  mode: WordHuntMode | "all" = "all",
+) => {
   try {
     const droppedAsset = await getDroppedAsset(credentials);
     const dataObject = droppedAsset.dataObject as Record<string, unknown> | undefined;
-    const storedFor = (forMode: WordHuntMode) => dataObject?.[getAnalyticsKey(forMode)] as Record<string, unknown> | undefined;
+    const storedFor = (forMode: WordHuntMode) =>
+      dataObject?.[getAnalyticsKey(forMode)] as Record<string, unknown> | undefined;
     const stored = mode === "all" ? combineStoredCounters(WORD_HUNT_MODES.map(storedFor)) : storedFor(mode);
     return buildAnalyticsResponse(stored, getBoardDate(), days);
   } catch (error) {

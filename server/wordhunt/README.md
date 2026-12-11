@@ -48,7 +48,7 @@ Stored on the visitor data object under the per-world key from `getVisitor`:
 
 ```
 "${urlSlug}-${sceneDropId}": {
-  wordhunt: { game: WordHuntGame }   // see shared/types/wordhunt/WordHuntTypes.ts
+  wordhunt: { game: WordHuntGame }   // see shared/wordhunt/WordHuntTypes.ts
 }
 ```
 
@@ -64,16 +64,17 @@ Each player keeps their best score of the day. A game is recorded when it ends (
 
 ## API (`/api/wordhunt`)
 
-| Method | Path           | Body                 | Returns                                           |
-| ------ | -------------- | -------------------- | ------------------------------------------------- |
-| GET    | `/game-state`  | –                    | `{ board, game, serverTime }`                     |
-| POST   | `/start`       | –                    | New game (or resumes today's game if one is still running) |
-| POST   | `/submit-word` | `{ gameId, path }`   | `{ result, word, points, game, serverTime }`      |
-| POST   | `/end`         | `{ gameId }`         | Finished game (`endReason: "quit" \| "timeout"`)  |
-| GET    | `/leaderboard` | –                    | `{ date, entries, me }` — today's top 10 scores and the caller's own rank |
-| POST   | `/admin/clear-leaderboard` | –        | Today's (now empty) leaderboard. World admins only (403 otherwise) |
-| POST   | `/admin/reset-play` | –                | `{ board, game: null }` — deletes the admin's own game for today so they can play again. World admins only |
-| GET    | `/admin/analytics?days=7` | –         | Daily stats for the last `days` board days (default 7, max 90), newest first, plus totals. World admins only |
+Opening Word Hunt makes one request, the shared `GET /api/game-state?game=wordhunt`, which returns every mode from a single visitor read: `{ serverTime, isAdmin, modes, byMode: { classic, golden } }`. Each `byMode` entry has the same shape as the start/end responses (`{ board, game, wordOfTheDay?, validWords?, mode }`), and any game whose timer ran out is finished first. The client keeps each mode's latest state, so switching modes on the start screen makes no request. **Reset my play** returns the same page state.
+
+| Method | Path                       | Body               | Returns                                                                                                      |
+| ------ | -------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| POST   | `/start`                   | –                  | New game (or resumes today's game if one is still running)                                                   |
+| POST   | `/submit-word`             | `{ gameId, path }` | `{ result, word, points, game, serverTime }`                                                                 |
+| POST   | `/end`                     | `{ gameId }`       | Finished game (`endReason: "quit" \| "timeout"`)                                                             |
+| GET    | `/leaderboard`             | –                  | `{ date, entries, me }` — today's top 10 scores and the caller's own rank                                    |
+| POST   | `/admin/clear-leaderboard` | –                  | Today's (now empty) leaderboard. World admins only (403 otherwise)                                           |
+| POST   | `/admin/reset-play`        | –                  | `{ board, game: null }` — deletes the admin's own game for today so they can play again. World admins only   |
+| GET    | `/admin/analytics?days=7`  | –                  | Daily stats for the last `days` board days (default 7, max 90), newest first, plus totals. World admins only |
 
 All responses are `{ success: true, data }`.
 
@@ -88,7 +89,7 @@ Recorded two ways, both without slowing down or failing a player's request:
 
 ## Admin tools
 
-World admins see a gear button on the start and results screens (not during a game). It opens a popup to **view stats**, **clear today's leaderboard**, or **reset their own play for today**, so they can test the board repeatedly. `GET /game-state` returns `isAdmin`, which only controls whether the button is shown; each admin route checks admin status with Topia (`Visitor.get`) itself. Resetting keeps the admin's lifetime stats and badges, so repeated test games still count toward them. On the dev mock server everyone is an admin unless `WORDHUNT_MOCK_ADMIN=false`.
+World admins see the standard admin gear in the page header. It opens the admin view, where they can **view stats**, **clear today's leaderboard**, or **reset their own play for today** (disabled while a game is in progress), so they can test the board repeatedly. `GET /game-state` returns `isAdmin`, which only controls whether the button is shown; each admin route checks admin status with Topia (`Visitor.get`) itself. Resetting keeps the admin's lifetime stats and badges, so repeated test games still count toward them. On the dev mock server everyone is an admin unless `WORDHUNT_MOCK_ADMIN=false`.
 
 ## Not yet implemented (quality-of-life features)
 
@@ -99,7 +100,7 @@ Board difficulty rating.
 14 badges (12 classic + 2 Golden Letter). Each must exist as a BADGE item in the ecosystem inventory with exactly the name in `utils/badges.ts`; the Badges tab shows that item's picture (a plain circle if the item is missing).
 
 - Lifetime stats are saved with each finished game at `wordhunt.stats` on the visitor data object (games played, total/best score, day streak, found "Topia", found a 7+ letter word). Earned badges are derived from them (`utils/badges.ts`), granted from the ecosystem inventory by badge **name** (`utils/grantBadges.ts`), and announced with a toast.
-- `GET /api/wordhunt/badges` returns the 12 badges with `earned` and `progress`. It also grants any earned badge missing from the player's inventory.
+- The badge list (each badge with `earned` and `progress`) comes with the page state (`GET /api/game-state?game=wordhunt` → `badges`), so opening the Badges tab makes no request. Loading it also grants any earned badge missing from the player's inventory. `POST /end` sends the list again with the finished game counted (`utils/getWordHuntBadges.ts`).
 - "Topia" is added to the dictionary so the word can be found.
 - **CROWN!** is awarded when a finished **classic** game's score is at the top of today's classic leaderboard (a tie for first counts). `finishGame` records the score first, then checks the leaderboard (`tryIsDailyLeader`) and sets `stats.wonCrown`, so it is kept once earned even if someone later beats the score. Golden games can't earn it.
 - Ecosystem badge item names must match `BADGES` in `utils/badges.ts`: 7-Day Streak, Amateur Hunter, Novice Hunter, Seasoned Hunter, 5K Scorer, 10K Scorer, 15K Scorer, 20K Scorer, 100K Hoarder, Topia Finder, Big Word Hunter, CROWN!, Gold Rush!, Midas Touch

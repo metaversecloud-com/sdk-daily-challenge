@@ -1,5 +1,5 @@
 import { getDroppedAsset } from "@utils/index.js";
-import type { LeaderboardRow } from "@shared/types/WordQuestTypes.js";
+import type { LeaderboardRow } from "@shared/wordquest/WordQuestTypes.js";
 import { Credentials } from "../../types/index.js";
 
 // Stored per player as "displayName|wordsCorrect|totalGuesses"

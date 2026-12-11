@@ -1,0 +1,361 @@
+/*
+ * Shared styles for the game menu and every game. Class prefixes:
+ *   dc-  shared (this file)
+ *   wh-  Word Hunt only (wordhunt/wordhunt.css)
+ *   wq-  WordQuest only (wordquest/wordquest.css)
+ */
+
+/* ---------- Page ---------- */
+
+html,
+body,
+#root {
+  min-height: 100vh;
+  background: var(--dc-bg);
+}
+
+body {
+  margin: 0;
+}
+
+/* Full-page shell used by the game menu */
+.dc-app {
+  min-height: 100vh;
+  padding: 12px 16px;
+  color: var(--dc-navy);
+  font-family: var(--dc-font);
+}
+
+.dc-app h1,
+.dc-app h2,
+.dc-app h3,
+.dc-app p,
+.dc-app li {
+  color: var(--dc-navy);
+  font-family: var(--dc-font);
+}
+
+.dc-title {
+  margin: 8px 0;
+  font-size: 32px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.dc-divider {
+  height: 1px;
+  background: var(--dc-divider);
+  margin: 16px 0;
+}
+
+/* ---------- Panels ---------- */
+
+.dc-panel {
+  background: var(--dc-panel);
+  border-radius: var(--dc-radius-panel);
+  padding: 16px 20px;
+}
+
+/* ---------- Buttons ---------- */
+
+.dc-btn {
+  height: 44px;
+  max-height: none;
+  border-radius: 12px;
+  border-color: var(--dc-navy);
+  background: var(--dc-navy);
+  color: var(--dc-panel);
+  font-size: 16px;
+}
+
+.dc-btn:hover {
+  background: var(--dc-navy-hover);
+  border-color: var(--dc-navy-hover);
+}
+
+.dc-btn--outline {
+  background: var(--dc-panel);
+  color: var(--dc-navy);
+  border-width: 2px;
+}
+
+.dc-btn--outline:hover {
+  background: var(--dc-panel-hover);
+  color: var(--dc-navy);
+}
+
+.dc-btn-danger {
+  background: var(--dc-error);
+  border-color: var(--dc-error);
+}
+
+.dc-btn-danger:hover {
+  background: var(--dc-error-hover);
+  border-color: var(--dc-error-hover);
+}
+
+/* .dc-btn sets its own colors, so disabled buttons need their own faded look (and no hover change). */
+.dc-btn:disabled,
+.dc-btn:disabled:hover {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dc-btn:disabled:hover {
+  background: var(--dc-navy);
+  border-color: var(--dc-navy);
+}
+
+.dc-btn--outline:disabled:hover {
+  background: var(--dc-panel);
+}
+
+.dc-btn-danger:disabled:hover {
+  background: var(--dc-error);
+  border-color: var(--dc-error);
+}
+
+.dc-btn--small {
+  width: auto;
+  min-width: 72px;
+}
+
+.dc-btn:focus-visible,
+.dc-tab:focus-visible {
+  outline: 3px solid var(--dc-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Tabs ---------- */
+
+.dc-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 4px;
+  background: var(--dc-panel);
+  border-radius: 16px;
+}
+
+.dc-tab {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--dc-navy);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dc-tab--active {
+  background: var(--dc-navy);
+  color: var(--dc-panel);
+}
+
+/* ---------- Word / score lists ---------- */
+
+.dc-word-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dc-word-list li {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--dc-divider);
+  font-weight: 700;
+}
+
+.dc-word-list li:last-child {
+  border-bottom: 0;
+}
+
+/* ---------- Game menu ---------- */
+
+.dc-menu {
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.dc-subtitle {
+  margin: 0 0 16px;
+  text-align: center;
+}
+
+.dc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dc-card h2,
+.dc-card p {
+  margin: 0;
+}
+
+.dc-card .dc-btn {
+  margin-top: 4px;
+}
+
+/* Game logo shown as the PageContainer header */
+.dc-logo {
+  margin: 0;
+  text-align: center;
+}
+
+.dc-logo img {
+  display: block;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* PageContainer header row: "All games" on the left, admin gear on the right */
+.dc-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.dc-page-header-end {
+  margin-left: auto;
+}
+
+/* ---------- Badges tab (shared by every game) ---------- */
+
+/* Keep SDK heading sizes when a game screen restyles its own h1/h2 (e.g. .wq-screen h2). */
+.dc-badges .h4 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: inherit;
+  margin: 0;
+}
+
+.dc-badges p {
+  margin: 0;
+}
+
+.dc-badge-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-left: 6px solid var(--dc-navy);
+}
+
+.dc-badge-section-header p {
+  margin-top: 2px;
+}
+
+.dc-badge-section .dc-badge-heading {
+  margin: 4px 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.dc-badge-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 4px 0 0;
+  list-style: none;
+}
+
+/* Requirements tooltip: shown on hover and keyboard focus, closed with Escape (WCAG 1.4.13). */
+.dc-badge {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  color: var(--dc-navy);
+}
+
+.dc-badge:focus-visible {
+  outline: 3px solid var(--dc-focus);
+  outline-offset: 2px;
+}
+
+.dc-badge img {
+  max-width: 100%;
+  height: auto;
+}
+
+.dc-badge-placeholder {
+  display: block;
+  width: 72px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--dc-navy);
+  opacity: 0.15;
+}
+
+.dc-badge--locked img {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.dc-badge-name {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.dc-badge-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 10;
+  width: 180px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--dc-navy);
+  color: var(--dc-panel);
+  text-align: center;
+  line-height: 1.3;
+  transform: translateX(-50%);
+  visibility: hidden;
+}
+
+/* Keep the tooltip inside the panel for badges in the outer columns. */
+.dc-badge:nth-child(3n + 1) .dc-badge-tip {
+  left: 0;
+  transform: none;
+}
+
+.dc-badge:nth-child(3n) .dc-badge-tip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.dc-badge-tip-status {
+  display: block;
+  margin-top: 4px;
+  font-weight: 700;
+}
+
+/* A tooltip closed with Escape stays hidden until the pointer or focus moves to another badge. */
+.dc-badge:not(.dc-badge--tip-dismissed):hover .dc-badge-tip,
+.dc-badge:not(.dc-badge--tip-dismissed):focus-visible .dc-badge-tip {
+  visibility: visible;
+}

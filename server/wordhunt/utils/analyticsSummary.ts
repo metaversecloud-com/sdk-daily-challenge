@@ -3,7 +3,7 @@ import {
   WordHuntAnalyticsDay,
   WordHuntAnalyticsResponse,
   WordHuntAnalyticsSummary,
-} from "@shared/types/wordhunt/WordHuntTypes.js";
+} from "@shared/wordhunt/WordHuntTypes.js";
 
 /*
  * Pure helpers for Word Hunt's analytics counters (no Topia SDK), shared by the server and the dev mock server.
@@ -128,5 +128,7 @@ export const getFinishedGameIncrements = ({
     ...(medal && { [`goals${medal[0].toUpperCase()}${medal.slice(1)}`]: 1 }),
   };
   // Skip zeros so a finished game only sends the counters it actually changes.
-  return Object.fromEntries(Object.entries(increments).filter(([, value]) => value)) as Partial<WordHuntAnalyticsCounters>;
+  return Object.fromEntries(
+    Object.entries(increments).filter(([, value]) => value),
+  ) as Partial<WordHuntAnalyticsCounters>;
 };

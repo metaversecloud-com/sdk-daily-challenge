@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { WordHuntGameStateResponse } from "@shared/types/wordhunt/WordHuntTypes.js";
+import { WordHuntGameStateResponse } from "@shared/wordhunt/WordHuntTypes.js";
 import { errorHandler, getCredentials } from "@utils/index.js";
 import { getDailyBoard } from "../utils/board.js";
 import {

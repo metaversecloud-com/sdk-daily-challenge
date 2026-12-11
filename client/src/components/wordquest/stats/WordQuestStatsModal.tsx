@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-import { WordQuestStatsData } from "@shared/types/WordQuestTypes";
+import { WordQuestStatsData } from "@shared/wordquest/WordQuestTypes";
 import { WordQuestStats } from "./WordQuestStats";
 import { WordQuestLeaderboard } from "../WordQuestLeaderboard";
 
@@ -51,28 +51,28 @@ export const WordQuestStatsModal = ({ stats, status, targetWord, onClose }: Prop
   }, [onClose]);
 
   return (
-    <div className="wordquest-modal-overlay" onClick={onClose}>
+    <div className="wq-modal-overlay" onClick={onClose}>
       <div
         ref={panelRef}
-        className="wordquest-modal"
+        className="wq-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="stats-heading"
         onClick={(e) => e.stopPropagation()}
       >
         {status === "lost" && targetWord && (
-          <p className="p2 wordquest-result" role="status">
+          <p className="p2 wq-result" role="status">
             Out of guesses! The word was <strong>{targetWord}</strong>.
           </p>
         )}
         {status === "won" && (
-          <p className="p2 wordquest-result" role="status">
+          <p className="p2 wq-result" role="status">
             You solved it! 🎉
           </p>
         )}
         <WordQuestStats stats={stats} />
         <WordQuestLeaderboard />
-        <button ref={backRef} type="button" className="btn wordquest-guess-btn wordquest-modal-back" onClick={onClose}>
+        <button ref={backRef} type="button" className="btn wq-guess-btn wq-modal-back" onClick={onClose}>
           Go back
         </button>
       </div>

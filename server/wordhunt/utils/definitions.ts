@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { WordHuntDefinition, WordHuntPartOfSpeech } from "@shared/types/wordhunt/WordHuntTypes.js";
+import { WordHuntDefinition, WordHuntPartOfSpeech } from "@shared/wordhunt/WordHuntTypes.js";
 import { TOPIA_WORD } from "./badges.js";
 
 // Generated from WordNet by `npm run build:definitions` (see wordhunt/scripts/buildDefinitions.ts for the format).

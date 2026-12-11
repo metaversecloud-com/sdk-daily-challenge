@@ -1,5 +1,5 @@
 import { AnalyticType, VisitorInterface } from "@rtsdk/topia";
-import type { BadgeData, ChallengeRun } from "@shared/types/WordQuestTypes.js";
+import type { BadgeData, ChallengeRun } from "@shared/wordquest/WordQuestTypes.js";
 import { Credentials } from "../../../types/index.js";
 import { badgeEvents, modeEvents } from "../analytics.js";
 import { evaluateChallengeBadges } from "../badges/evaluateBadges.js";

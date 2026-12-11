@@ -1,4 +1,4 @@
-import { WordHuntBoard, WordHuntGoals, WordHuntMode } from "@shared/types/wordhunt/WordHuntTypes.js";
+import { WordHuntBoard, WordHuntGoals, WordHuntMode } from "@shared/wordhunt/WordHuntTypes.js";
 import { isGoldenWord } from "@shared/wordhunt/golden.js";
 import {
   BOARD_SIZE,
@@ -13,9 +13,12 @@ import { getDictionary } from "./dictionary.js";
 
 /** Today's date (YYYY-MM-DD) in the board timezone. */
 export const getBoardDate = (now = new Date()) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: BOARD_TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(
-    now,
-  );
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: BOARD_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
 
 const hashString = (value: string) => {
   let hash = 2166136261;
@@ -67,7 +70,10 @@ export const getWordFromPath = (board: WordHuntBoard, path: unknown): string | n
     seen.add(index);
   }
 
-  return path.map((index: number) => board.tiles[index]).join("").toLowerCase();
+  return path
+    .map((index: number) => board.tiles[index])
+    .join("")
+    .toLowerCase();
 };
 
 /** Finds every dictionary word that can be formed on the board. */
@@ -140,7 +146,9 @@ export const pickGoldenLetter = (tiles: string[], words: Set<string>, seed: stri
 
   const inRange = candidates.filter(({ share }) => share >= GOLDEN_SHARE_MIN && share <= GOLDEN_SHARE_MAX);
   const pool = inRange.length
-    ? inRange.sort((a, b) => Number(a.isVowel) - Number(b.isVowel) || a.tileCount - b.tileCount || a.tieBreak - b.tieBreak)
+    ? inRange.sort(
+        (a, b) => Number(a.isVowel) - Number(b.isVowel) || a.tileCount - b.tileCount || a.tieBreak - b.tieBreak,
+      )
     : candidates.sort((a, b) => Math.abs(a.share - GOLDEN_SHARE_TARGET) - Math.abs(b.share - GOLDEN_SHARE_TARGET));
   return pool[0].letter;
 };
@@ -155,7 +163,8 @@ export const getGoals = (words: Set<string>, goldenLetter: string | undefined): 
     (a, b) => a.length - b.length || getWordFrequency(b) - getWordFrequency(a) || a.localeCompare(b),
   );
   const points = ranked.map((word) => getPointsForWord(word) * (isGoldenWord(word, goldenLetter) ? 2 : 1));
-  const total = (count: number) => Math.round(points.slice(0, count).reduce((sum, value) => sum + value, 0) / 100) * 100;
+  const total = (count: number) =>
+    Math.round(points.slice(0, count).reduce((sum, value) => sum + value, 0) / 100) * 100;
   const bronze = Math.max(total(GOAL_WORD_COUNTS.bronze), 100);
   const silver = Math.max(total(GOAL_WORD_COUNTS.silver), bronze + 100);
   const gold = Math.max(total(GOAL_WORD_COUNTS.gold), silver + 100);

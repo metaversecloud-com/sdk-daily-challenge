@@ -1,4 +1,9 @@
-import { buildBadgeList, getNewBadgeNames, recordFinishedGame, recordFinishedGoldenGame } from "../../wordhunt/utils/badges.js";
+import {
+  buildBadgeList,
+  getNewBadgeNames,
+  recordFinishedGame,
+  recordFinishedGoldenGame,
+} from "../../wordhunt/utils/badges.js";
 import { isValidWord } from "../../wordhunt/utils/dictionary.js";
 
 const makeGame = (date: string, score = 0, words: string[] = []): any => ({
@@ -76,7 +81,10 @@ describe("wordhunt badges", () => {
     expect(getNewBadgeNames(stats, next)).toEqual(["Gold Rush!", "Midas Touch"]);
     stats = next;
     // Bests never go down.
-    expect(recordFinishedGoldenGame(stats, goldenGame(["cat"], 1))).toMatchObject({ goldenBestStreak: 5, goldenMostWords: 10 });
+    expect(recordFinishedGoldenGame(stats, goldenGame(["cat"], 1))).toMatchObject({
+      goldenBestStreak: 5,
+      goldenMostWords: 10,
+    });
   });
 
   test("golden games only change the golden bests, never the classic stats", () => {
@@ -84,7 +92,10 @@ describe("wordhunt badges", () => {
     const after = recordFinishedGoldenGame(classic, goldenGame(["cat", "tab"], 2));
     expect(after).toEqual({ ...classic, goldenBestStreak: 2, goldenMostWords: 2 });
     // ...and classic games keep the golden bests.
-    expect(recordFinishedGame(after, makeGame("2026-01-02", 100))).toMatchObject({ goldenBestStreak: 2, goldenMostWords: 2 });
+    expect(recordFinishedGame(after, makeGame("2026-01-02", 100))).toMatchObject({
+      goldenBestStreak: 2,
+      goldenMostWords: 2,
+    });
   });
 
   test("each badge says which game mode earns it", () => {
@@ -104,4 +115,3 @@ describe("wordhunt badges", () => {
     expect(badges.find((b) => b.slug === "score-5k")?.image).toBe("");
   });
 });
-

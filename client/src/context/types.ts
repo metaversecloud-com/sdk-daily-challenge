@@ -36,7 +36,8 @@ export type ErrorType = {
   message?: string;
   response?: {
     data?: {
-      error?: { message?: string };
+      /** A validation message, or the error object sent by the server's errorHandler. */
+      error?: string | { message?: string };
       message?: string;
       rejected?: {
         word: string;

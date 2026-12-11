@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 // types
-import { WordHuntAnalyticsResponse, WordHuntAnalyticsSummary, WordHuntMode } from "@shared/types/wordhunt/WordHuntTypes";
+import { WordHuntAnalyticsResponse, WordHuntAnalyticsSummary, WordHuntMode } from "@shared/wordhunt/WordHuntTypes";
 
 // utils
 import { backendAPI } from "@/utils";
@@ -162,7 +162,7 @@ export const WordHuntAdminStats = ({ onBack }: WordHuntAdminStatsProps) => {
       )}
 
       <div className="actions">
-        <button type="button" className="btn wh-btn wh-btn--outline" onClick={onBack}>
+        <button type="button" className="btn dc-btn dc-btn--outline" onClick={onBack}>
           Back
         </button>
       </div>

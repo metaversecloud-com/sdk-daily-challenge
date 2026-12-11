@@ -26,10 +26,35 @@ const POS_ORDER: PartOfSpeech[] = ["n", "v", "a", "r"];
 
 // WordNet's "morphy" suffix rules for turning an inflected form into its base form.
 const DETACHMENT_RULES: Record<PartOfSpeech, [string, string][]> = {
-  n: [["s", ""], ["ses", "s"], ["xes", "x"], ["zes", "z"], ["ches", "ch"], ["shes", "sh"], ["men", "man"], ["ies", "y"]],
-  v: [["s", ""], ["ies", "y"], ["es", "e"], ["es", ""], ["ed", "e"], ["ed", ""], ["ing", "e"], ["ing", ""]],
+  n: [
+    ["s", ""],
+    ["ses", "s"],
+    ["xes", "x"],
+    ["zes", "z"],
+    ["ches", "ch"],
+    ["shes", "sh"],
+    ["men", "man"],
+    ["ies", "y"],
+  ],
+  v: [
+    ["s", ""],
+    ["ies", "y"],
+    ["es", "e"],
+    ["es", ""],
+    ["ed", "e"],
+    ["ed", ""],
+    ["ing", "e"],
+    ["ing", ""],
+  ],
   // "ier"/"iest" -> "y" (noisiest -> noisy) is in WordNet's exception list, which wordnet-db doesn't include.
-  a: [["er", ""], ["est", ""], ["er", "e"], ["est", "e"], ["ier", "y"], ["iest", "y"]],
+  a: [
+    ["er", ""],
+    ["est", ""],
+    ["er", "e"],
+    ["est", "e"],
+    ["ier", "y"],
+    ["iest", "y"],
+  ],
   r: [],
 };
 
@@ -82,7 +107,10 @@ const loadGloss = (pos: PartOfSpeech, offset: string) => {
   const start = Number(offset);
   const line = data.toString("utf8", start, data.indexOf(10, start));
   const gloss = line.slice(line.indexOf(" | ") + 3).trim();
-  return gloss.split(/;\s*"/)[0].replace(/\s+/g, " ").replace(/[;\s]+$/, "");
+  return gloss
+    .split(/;\s*"/)[0]
+    .replace(/\s+/g, " ")
+    .replace(/[;\s]+$/, "");
 };
 
 /** Base forms WordNet might list a word under, e.g. "fidgeted" -> verb "fidget". */
@@ -140,7 +168,9 @@ const build = () => {
   });
 
   fs.writeFileSync(OUTPUT_PATH, lines.join("\n") + "\n");
-  console.log(`Wrote ${lines.length.toLocaleString()} of ${words.length.toLocaleString()} ENABLE words to ${OUTPUT_PATH}`);
+  console.log(
+    `Wrote ${lines.length.toLocaleString()} of ${words.length.toLocaleString()} ENABLE words to ${OUTPUT_PATH}`,
+  );
 };
 
 build();

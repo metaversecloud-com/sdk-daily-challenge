@@ -1,4 +1,4 @@
-import { WordHuntGame } from "@shared/types/wordhunt/WordHuntTypes";
+import { WordHuntGame } from "@shared/wordhunt/WordHuntTypes";
 import { getGoldenMultiplier, getMedal } from "@shared/wordhunt/golden";
 
 const MEDALS = ["bronze", "silver", "gold"] as const;
@@ -16,14 +16,15 @@ export const WordHuntGoldenStatus = ({ game }: WordHuntGoldenStatusProps) => {
   const nextMedal = goals ? MEDALS.find((name) => game.score < goals[name]) : undefined;
 
   return (
-    <div className="wh-panel wh-golden-status">
+    <div className="dc-panel wh-golden-status">
       {goldenLetter && (
         <p className="wh-golden-chip">
           <span aria-hidden="true">★</span> Golden letter <strong>{goldenLetter.toUpperCase()}</strong>
         </p>
       )}
       <p className="wh-golden-streak">
-        {streak > 0 ? `${streak} golden in a row · ` : ""}next golden word <strong>×{getGoldenMultiplier(streak + 1)}</strong>
+        {streak > 0 ? `${streak} golden in a row · ` : ""}next golden word{" "}
+        <strong>×{getGoldenMultiplier(streak + 1)}</strong>
       </p>
       {goals && (
         <p className="wh-golden-goal">

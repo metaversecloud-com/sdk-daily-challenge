@@ -3,37 +3,29 @@
  * cream panels, navy text, yellow selected tiles). Tokens live in tokens.css.
  */
 
-body:has(.wh-app) {
-  margin: 0;
-  background: var(--wh-bg);
-}
+/* ---------- Screen ---------- */
 
-.wh-app {
+/* Word Hunt's route wrapper (App.tsx); PageContainer inside it handles padding, the logo, and admin tools. */
+.dc-screen.wh-screen {
   min-height: 100vh;
-  padding: 12px 16px;
-  background: var(--wh-bg);
-  color: var(--wh-navy);
-  font-family: var(--wh-font);
+  background: var(--dc-bg);
+  color: var(--dc-navy);
+  font-family: var(--dc-font);
 }
 
-.wh-app h1,
-.wh-app h2,
-.wh-app h3,
-.wh-app p,
-.wh-app li {
-  color: var(--wh-navy);
-  font-family: var(--wh-font);
+.wh-screen h1,
+.wh-screen h2,
+.wh-screen h3,
+.wh-screen h4,
+.wh-screen p,
+.wh-screen li {
+  color: var(--dc-navy);
+  font-family: var(--dc-font);
 }
 
 /* ---------- Panels ---------- */
 
-.wh-panel {
-  background: var(--wh-panel);
-  border-radius: var(--wh-radius-panel);
-  padding: 16px 20px;
-}
-
-.wh-panel--grid {
+.wh-grid-panel {
   padding: 10px;
 }
 
@@ -55,7 +47,7 @@ body:has(.wh-app) {
 }
 
 .wh-timer--low {
-  color: var(--wh-error);
+  color: var(--dc-error);
 }
 
 .wh-score {
@@ -73,44 +65,8 @@ body:has(.wh-app) {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Buttons ---------- */
-
-.rtsdk .wh-btn {
-  height: 44px;
-  max-height: none;
-  border-radius: 12px;
-  border-color: var(--wh-navy);
-  background: var(--wh-navy);
-  color: var(--wh-panel);
-  font-family: var(--wh-font);
-  font-weight: 700;
-  font-size: 16px;
-}
-
-.rtsdk .wh-btn:hover {
-  background: var(--wh-navy-hover);
-  border-color: var(--wh-navy-hover);
-}
-
-.rtsdk .wh-btn--outline {
-  background: var(--wh-panel);
-  color: var(--wh-navy);
-  border-width: 2px;
-}
-
-.rtsdk .wh-btn--outline:hover {
-  background: var(--wh-panel-hover);
-  color: var(--wh-navy);
-}
-
-.rtsdk .wh-btn--small {
-  width: auto;
-  min-width: 72px;
-}
-
-.wh-btn:focus-visible,
 .wh-tile:focus-visible .wh-tile-face {
-  outline: 3px solid var(--wh-focus);
+  outline: 3px solid var(--dc-focus);
   outline-offset: 2px;
 }
 
@@ -156,11 +112,11 @@ body:has(.wh-app) {
   justify-content: center;
   width: 100%;
   height: 100%;
-  border: 3px solid var(--wh-tile-border);
+  border: 3px solid var(--dc-tile-border);
   border-radius: 8px;
-  background: var(--wh-panel);
-  color: var(--wh-tile-border);
-  font-family: var(--wh-font);
+  background: var(--dc-panel);
+  color: var(--dc-tile-border);
+  font-family: var(--dc-font);
   font-size: clamp(18px, 6.5vw, 28px);
   font-weight: 800;
   line-height: 1;
@@ -182,7 +138,7 @@ body:has(.wh-app) {
 
 .wh-line polyline {
   fill: none;
-  stroke: var(--wh-navy);
+  stroke: var(--dc-navy);
   stroke-width: 0.12;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -230,22 +186,15 @@ body:has(.wh-app) {
   font-weight: 600;
 }
 
-.wh-app .wh-feedback--success {
-  color: var(--wh-success);
+.wh-screen .wh-feedback--success {
+  color: var(--dc-success);
 }
 
-.wh-app .wh-feedback--error {
-  color: var(--wh-error);
+.wh-feedback--error {
+  color: var(--dc-error);
 }
 
 /* ---------- Start + results ---------- */
-
-.wh-title {
-  margin: 8px 0 16px;
-  font-size: 32px;
-  font-weight: 800;
-  text-align: center;
-}
 
 .wh-rules {
   margin: 0;
@@ -262,24 +211,6 @@ body:has(.wh-app) {
   font-weight: 800;
   text-align: center;
   font-variant-numeric: tabular-nums;
-}
-
-.wh-word-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.wh-word-list li {
-  display: flex;
-  justify-content: space-between;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--wh-divider);
-  font-weight: 700;
-}
-
-.wh-word-list li:last-child {
-  border-bottom: 0;
 }
 
 /* ---------- Word of the Day ---------- */
@@ -318,13 +249,13 @@ body:has(.wh-app) {
 }
 
 .wh-wotd .wh-wotd-status--found {
-  color: var(--wh-success);
+  color: var(--dc-success);
 }
 
 .wh-wotd .wh-wotd-definition {
   margin-top: 6px;
   padding-top: 8px;
-  border-top: 1px solid var(--wh-divider);
+  border-top: 1px solid var(--dc-divider);
 }
 
 .wh-wotd-pos {
@@ -334,20 +265,11 @@ body:has(.wh-app) {
 
 /* ---------- Admin tools ---------- */
 
-.wh-admin-bar {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.wh-admin-bar .btn-icon {
-  margin-bottom: 8px;
-}
-
 .wh-admin {
   text-align: left;
 }
 
-.wh-admin h2:focus {
+.wh-admin h3:focus {
   outline: none;
 }
 
@@ -355,21 +277,17 @@ body:has(.wh-app) {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--wh-divider);
 }
 
-.wh-admin-section h3,
-.wh-admin-section p,
-.wh-admin-confirm p {
+.wh-admin-section h4,
+.wh-admin-section p {
   margin: 0;
 }
 
-.wh-admin .actions {
-  margin-top: 16px;
+.wh-admin .wh-admin-status {
+  text-align: center;
+  color: var(--dc-success);
 }
-
 .wh-admin .wh-admin-status:empty {
   display: none;
 }
@@ -382,7 +300,7 @@ body:has(.wh-app) {
   gap: 12px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid var(--wh-divider);
+  border-top: 1px solid var(--dc-divider);
 }
 
 .wh-admin-stats h3:focus {
@@ -420,7 +338,7 @@ body:has(.wh-app) {
 .wh-stats-summary-item {
   padding: 8px 10px;
   border-radius: 12px;
-  background: var(--wh-panel-hover);
+  background: var(--dc-panel-hover);
 }
 
 .wh-stats-summary-item dt {
@@ -431,18 +349,18 @@ body:has(.wh-app) {
   margin: 2px 0 0;
   font-size: 20px;
   font-weight: 800;
-  color: var(--wh-navy);
+  color: var(--dc-navy);
 }
 
 .wh-stats-table-wrap {
   max-height: 300px;
   overflow: auto;
   border-radius: 12px;
-  border: 1px solid var(--wh-divider);
+  border: 1px solid var(--dc-divider);
 }
 
 .wh-stats-table-wrap:focus-visible {
-  outline: 3px solid var(--wh-focus);
+  outline: 3px solid var(--dc-focus);
   outline-offset: 2px;
 }
 
@@ -455,8 +373,8 @@ body:has(.wh-app) {
 .wh-stats-table th,
 .wh-stats-table td {
   padding: 6px 10px;
-  border-bottom: 1px solid var(--wh-divider);
-  color: var(--wh-navy);
+  border-bottom: 1px solid var(--dc-divider);
+  color: var(--dc-navy);
   text-align: right;
 }
 
@@ -467,7 +385,7 @@ body:has(.wh-app) {
 .wh-stats-table thead th {
   position: sticky;
   top: 0;
-  background: var(--wh-panel);
+  background: var(--dc-panel);
 }
 
 .wh-stats-table tbody tr:last-child th,
@@ -481,7 +399,7 @@ body:has(.wh-app) {
   display: flex;
   gap: 8px;
   padding: 4px;
-  background: var(--wh-panel);
+  background: var(--dc-panel);
   border-radius: 16px;
 }
 
@@ -492,7 +410,7 @@ body:has(.wh-app) {
   border: 0;
   border-radius: 12px;
   background: transparent;
-  color: var(--wh-navy);
+  color: var(--dc-navy);
   font: inherit;
   font-size: 16px;
   font-weight: 700;
@@ -500,18 +418,17 @@ body:has(.wh-app) {
 }
 
 .wh-mode--active {
-  background: var(--wh-navy);
-  color: var(--wh-panel);
+  background: var(--dc-navy);
+  color: var(--dc-panel);
 }
 
 .wh-mode:focus-visible {
-  outline: 3px solid var(--wh-focus);
+  outline: 3px solid var(--dc-focus);
   outline-offset: 2px;
 }
 
 .wh-mode-done {
   font-size: 13px;
-  font-weight: 600;
 }
 
 /* ---------- Golden Letter mode ---------- */
@@ -552,11 +469,11 @@ body:has(.wh-app) {
   width: 84px;
   height: 84px;
   margin: 8px 0 4px;
-  border: 3px solid var(--wh-tile-border);
+  border: 3px solid var(--dc-tile-border);
   border-radius: 16px;
-  background: var(--wh-panel);
+  background: var(--dc-panel);
   box-shadow: inset 0 0 0 5px var(--wh-golden-ring);
-  color: var(--wh-tile-border);
+  color: var(--dc-tile-border);
   font-size: 48px;
   font-weight: 800;
 }
@@ -572,7 +489,7 @@ body:has(.wh-app) {
   padding: 8px 6px;
   border-top: 4px solid transparent;
   border-radius: 12px;
-  background: var(--wh-panel-hover);
+  background: var(--dc-panel-hover);
 }
 
 .wh-goal dt {
@@ -637,54 +554,18 @@ body:has(.wh-app) {
   border-color: var(--wh-medal-gold);
 }
 
-/* ---------- Badges by game mode ---------- */
-
-.wh-badge-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  border-left: 6px solid var(--wh-navy);
-}
+/* ---------- Badges by game mode (shared layout lives in shared.css) ---------- */
 
 /* Golden Letter badges get a gold edge; the "★" in the heading means this doesn't rely on color alone. */
-.wh-badge-section--golden {
+.dc-badge-section.wh-badge-section--golden {
   border-left-color: var(--wh-golden-ring);
 }
-
-.wh-badge-section-header h2,
-.wh-badge-section-header p {
-  margin: 0;
-}
-
-.wh-badge-section-header p {
-  margin-top: 2px;
-}
-
-.wh-badge-section .wh-badge-heading {
-  margin: 0 0 6px 2px;
-  font-weight: 700;
-}
-
-/* Inside a panel, badge tiles need a slightly different fill to stand out. */
-.wh-badge-section .wh-badge {
-  background: var(--wh-panel-hover);
-}
-
-.wh-badge-mode {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-weight: 700;
-  background: var(--wh-panel-hover);
-}
-
-
 
 /* ---------- Modal ---------- */
 
 .rtsdk .wh-modal {
-  background: var(--wh-panel);
-  border-radius: var(--wh-radius-panel);
+  background: var(--dc-panel);
+  border-radius: var(--dc-radius-panel);
 }
 
 /* ---------- Motion ---------- */
@@ -739,159 +620,10 @@ body:has(.wh-app) {
 
 .wh-leaderboard-me {
   font-weight: 700;
-  background: var(--wh-panel-hover);
+  background: var(--dc-panel-hover);
 }
 
-/* ---------- Tabs ---------- */
-
-.wh-tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 14px;
-  padding: 4px;
-  background: var(--wh-panel);
-  border-radius: 16px;
-}
-
-.wh-tab {
-  flex: 1;
-  min-height: 44px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--wh-navy);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.wh-tab--active {
-  background: var(--wh-navy);
-  color: var(--wh-panel);
-}
-
-.wh-tab:focus-visible,
-.wh-badge:focus-visible {
-  outline: 3px solid var(--wh-focus);
-  outline-offset: 2px;
-}
-
-/* ---------- Badges ---------- */
-
-.wh-badge-heading {
-  margin: 0 0 8px 4px;
-}
-
-.wh-badge-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.wh-badge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 4px;
-  border: 2px solid transparent;
-  border-radius: 16px;
-  background: var(--wh-panel);
-  color: var(--wh-navy);
-  font: inherit;
-  cursor: pointer;
-}
-
-.wh-badge img {
-  max-width: 100%;
-  height: auto;
-}
-
-.wh-badge-placeholder {
-  display: block;
-  width: 88px;
-  height: 88px;
-  border-radius: 50%;
-  background: var(--wh-navy);
-  opacity: 0.15;
-}
-
-.wh-badge--locked img {
-  filter: grayscale(1);
-  opacity: 0.55;
-}
-
-.wh-badge--selected {
-  border-color: var(--wh-navy);
-}
-
-.wh-badge-name {
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
-}
-
-/* Requirements tooltip: shown on hover and keyboard focus, closed with Escape (WCAG 1.4.13). */
-.wh-badge-item {
-  position: relative;
-}
-
-.wh-badge-tip {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  z-index: 10;
-  width: 180px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--wh-navy);
-  color: var(--wh-panel);
-  text-align: center;
-  line-height: 1.3;
-  transform: translateX(-50%);
-  visibility: hidden;
-}
-
-/* Keep the tooltip inside the panel for badges in the outer columns. */
-.wh-badge-item:nth-child(3n + 1) .wh-badge-tip {
-  left: 0;
-  transform: none;
-}
-
-.wh-badge-item:nth-child(3n) .wh-badge-tip {
-  right: 0;
-  left: auto;
-  transform: none;
-}
-
-.wh-badge-tip-status {
-  display: block;
-  margin-top: 4px;
-  font-weight: 700;
-}
-
-/* A tooltip closed with Escape stays hidden until the pointer or focus moves to another badge. */
-.wh-badge-item:not(.wh-badge-item--tip-dismissed):hover .wh-badge-tip,
-.wh-badge-item:not(.wh-badge-item--tip-dismissed):has(.wh-badge:focus-visible) .wh-badge-tip {
-  visibility: visible;
-}
-
-.wh-badge-detail h2,
-.wh-badge-detail p {
-  margin: 0;
-}
-
-.wh-badge-detail .wh-badge-status {
-  margin-top: 6px;
-  font-weight: 700;
-}
+/* ---------- New badges (results screen) ---------- */
 
 .wh-new-badges {
   display: flex;

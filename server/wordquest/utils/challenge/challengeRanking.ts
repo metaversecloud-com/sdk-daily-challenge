@@ -1,4 +1,4 @@
-import type { ChallengeMode } from "@shared/types/WordQuestTypes.js";
+import type { ChallengeMode } from "@shared/wordquest/WordQuestTypes.js";
 
 export interface LeaderboardEntry {
   displayName: string;

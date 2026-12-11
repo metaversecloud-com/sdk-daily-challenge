@@ -107,7 +107,10 @@ export const WordHuntGrid = ({
     const tileSize = tileRefs.current[0]?.getBoundingClientRect().width || 40;
     const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / (tileSize / 4)));
     for (let step = 1; step <= steps; step++) {
-      const index = getTileAtPoint(from.x + ((to.x - from.x) * step) / steps, from.y + ((to.y - from.y) * step) / steps);
+      const index = getTileAtPoint(
+        from.x + ((to.x - from.x) * step) / steps,
+        from.y + ((to.y - from.y) * step) / steps,
+      );
       if (index !== null) visitTile(index);
     }
     lastPointRef.current = to;
@@ -161,7 +164,7 @@ export const WordHuntGrid = ({
   const linePoints = path.map((index) => `${(index % size) + 0.5},${Math.floor(index / size) + 0.5}`).join(" ");
 
   return (
-    <div className="wh-panel wh-panel--grid">
+    <div className="dc-panel wh-grid-panel">
       <p id="wh-grid-instructions" className="sr-only">
         Drag across letters that touch, including diagonally, to make words of 3 or more letters. With a keyboard, press
         Enter on each letter in order, then choose Submit word.
@@ -209,10 +212,10 @@ export const WordHuntGrid = ({
 
       {isKeyboardPath && path.length > 0 && (
         <div className="wh-keyboard-actions">
-          <button type="button" className="btn wh-btn" onClick={handleKeyboardSubmit}>
+          <button type="button" className="btn dc-btn" onClick={handleKeyboardSubmit}>
             Submit word
           </button>
-          <button type="button" className="btn wh-btn wh-btn--outline" onClick={handleKeyboardClear}>
+          <button type="button" className="btn dc-btn dc-btn--outline" onClick={handleKeyboardClear}>
             Clear
           </button>
         </div>

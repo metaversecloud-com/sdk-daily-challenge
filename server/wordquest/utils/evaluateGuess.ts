@@ -1,4 +1,4 @@
-import { LetterState } from "@shared/types/WordQuestTypes.js";
+import { LetterState } from "@shared/wordquest/WordQuestTypes.js";
 import { WORD_LENGTH } from "./words.js";
 
 export const evaluateGuess = (guess: string, target: string): LetterState[] => {

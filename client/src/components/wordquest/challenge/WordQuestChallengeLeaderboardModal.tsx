@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ChallengeGameState, ChallengeMode } from "@shared/types/WordQuestTypes";
+import type { ChallengeGameState, ChallengeMode } from "@shared/wordquest/WordQuestTypes";
 import { WordQuestChallengeLeaderboard } from "./WordQuestChallengeLeaderboard";
 
 interface Props {
@@ -56,17 +56,17 @@ export const WordQuestChallengeLeaderboardModal = ({
   };
 
   return (
-    <div className="wordquest-lbmodal-backdrop" onClick={onClose}>
+    <div className="wq-lbmodal-backdrop" onClick={onClose}>
       <div
         ref={dialogRef}
-        className="wordquest-lbmodal"
+        className="wq-lbmodal"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="wordquest-lbmodal-title"
+        aria-labelledby="wq-lbmodal-title"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={onKeyDown}
       >
-        <button ref={backRef} type="button" className="wordquest-back-btn" onClick={onClose}>
+        <button ref={backRef} type="button" className="wq-back-btn" onClick={onClose}>
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
             <path
               d="M19 12H5M12 5l-7 7 7 7"
@@ -81,14 +81,14 @@ export const WordQuestChallengeLeaderboardModal = ({
         </button>
 
         {hasResult ? (
-          <div className="wh-tabs" role="tablist">
+          <div className="dc-tabs" role="tablist">
             {(["results", "leaderboard"] as const).map((t) => (
               <button
                 key={t}
                 type="button"
                 role="tab"
                 aria-selected={tab === t}
-                className={tab === t ? "wh-tab wh-tab--active" : "wh-tab"}
+                className={tab === t ? "dc-tab dc-tab--active" : "dc-tab"}
                 onClick={() => setTab(t)}
               >
                 {t === "results" ? "Results" : "Leaderboard"}
@@ -96,21 +96,21 @@ export const WordQuestChallengeLeaderboardModal = ({
             ))}
           </div>
         ) : (
-          <h2 className="h4" id="wordquest-lbmodal-title">
+          <h2 className="h4" id="wq-lbmodal-title">
             Leaderboard
           </h2>
         )}
 
         {hasResult && tab === "results" && state?.words && state.score ? (
           <div role="tabpanel">
-            <h2 className="h4" id="wordquest-lbmodal-title">
+            <h2 className="h4" id="wq-lbmodal-title">
               {resultHeading}
             </h2>
             <p className="p3">
               {state.score.wordsSolved} of {state.wordCount} solved in {state.score.totalGuesses}{" "}
               {state.score.totalGuesses === 1 ? "guess" : "guesses"}
             </p>
-            <ul className="wh-word-list">
+            <ul className="dc-word-list">
               {state.words.map((word, i) => (
                 <li key={word}>
                   <strong>{word}</strong>

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { WordHuntGame, WordHuntWordOfTheDay } from "@shared/types/wordhunt/WordHuntTypes";
+import { WordHuntGame, WordHuntWordOfTheDay } from "@shared/wordhunt/WordHuntTypes";
 import { getMedal, isGoldenWord } from "@shared/wordhunt/golden";
 import { WordHuntLeaderboard } from "./WordHuntLeaderboard";
 import { WordHuntWordOfTheDayPanel } from "./WordHuntWordOfTheDayPanel";
@@ -35,17 +35,17 @@ export const WordHuntResults = ({
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 ref={headingRef} className="wh-title" tabIndex={-1}>
+      <h1 ref={headingRef} className="dc-title" tabIndex={-1}>
         {game.endReason === "quit" ? "Game Over" : "Time's Up!"}
       </h1>
 
-      <div className="wh-panel text-center">
+      <div className="dc-panel text-center">
         <p className="p2">Total Points</p>
         <p className="wh-results-score">{game.score.toLocaleString()}</p>
       </div>
 
       {isGoldenMode && goals && (
-        <div className={`wh-panel wh-medal ${medal ? `wh-medal--${medal}` : ""}`} role="status">
+        <div className={`dc-panel wh-medal ${medal ? `wh-medal--${medal}` : ""}`} role="status">
           <h2 className="h4">
             {medal ? (
               <>
@@ -72,12 +72,12 @@ export const WordHuntResults = ({
         />
       )}
 
-      <div className="wh-panel">
+      <div className="dc-panel">
         <h2 className="h4 mb-2">
           You found {sortedWords.length} {sortedWords.length === 1 ? "word" : "words"}
         </h2>
         {sortedWords.length > 0 ? (
-          <ul className="wh-word-list p2">
+          <ul className="dc-word-list p2">
             {sortedWords.map(({ word, points }) => (
               <li key={word} className={isGoldenWord(word, goldenLetter) ? "wh-word-list-golden" : undefined}>
                 <span>
@@ -100,10 +100,11 @@ export const WordHuntResults = ({
 
       <WordHuntLeaderboard refreshKey={`${game.gameId}-${leaderboardRefreshKey}`} mode={game.mode ?? "classic"} />
 
-      <p className="wh-panel p2 text-center">
-        You&apos;ve played today&apos;s {isGoldenMode ? "Golden Letter" : "Classic"} board. Come back tomorrow for a new one!
+      <p className="dc-panel p2 text-center">
+        You&apos;ve played today&apos;s {isGoldenMode ? "Golden Letter" : "Classic"} board. Come back tomorrow for a new
+        one!
       </p>
-      <button type="button" className="btn wh-btn wh-btn--outline" onClick={onBackToModes}>
+      <button type="button" className="btn dc-btn dc-btn--outline" onClick={onBackToModes}>
         Back to game modes
       </button>
     </div>

@@ -1,4 +1,9 @@
-import { ChallengeGameState, ChallengeMode, ChallengeRun, WordQuestVisitorData } from "@shared/types/WordQuestTypes.js";
+import {
+  ChallengeGameState,
+  ChallengeMode,
+  ChallengeRun,
+  WordQuestVisitorData,
+} from "@shared/wordquest/WordQuestTypes.js";
 import { MAX_GUESSES, WORD_LENGTH } from "../words.js";
 import { pickDailyWord } from "../pickDailyWord.js";
 

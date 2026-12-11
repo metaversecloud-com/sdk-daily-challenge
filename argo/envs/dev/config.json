@@ -9,9 +9,7 @@
     {
       "name": "ai-boilerplate0",
       "image": "368076259134.dkr.ecr.us-east-1.amazonaws.com/sdk-example:sdk-ai-boilerplate",
-      "hosts": [
-        "ai-boilerplate0-dev-topia.topia-rtsdk.com"
-      ],
+      "hosts": ["ai-boilerplate0-dev-topia.topia-rtsdk.com"],
       "health": "/api/system/health"
     }
   ]

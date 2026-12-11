@@ -4,7 +4,7 @@ import { KeyboardEvent, useRef } from "react";
 import { WordHuntLeaderboard } from "./WordHuntLeaderboard";
 
 // types
-import { WordHuntBoard, WordHuntMode, WordHuntModeStatus } from "@shared/types/wordhunt/WordHuntTypes";
+import { WordHuntBoard, WordHuntMode, WordHuntModeStatus } from "@shared/wordhunt/WordHuntTypes";
 
 const MODES: { id: WordHuntMode; label: string }[] = [
   { id: "classic", label: "Classic" },
@@ -46,15 +46,14 @@ export const WordHuntStart = ({
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
     event.preventDefault();
     const index = MODES.findIndex(({ id }) => id === mode);
-    const next = (index + (event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1) + MODES.length) % MODES.length;
+    const next =
+      (index + (event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1) + MODES.length) % MODES.length;
     onModeChange(MODES[next].id);
     modeButtonRefs.current[next]?.focus();
   };
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="wh-title">Word Hunt</h1>
-
       <div className="wh-mode-picker" role="radiogroup" aria-label="Game mode" onKeyDown={handleModeKeyDown}>
         {MODES.map(({ id, label }, index) => (
           <button
@@ -64,18 +63,24 @@ export const WordHuntStart = ({
             role="radio"
             aria-checked={mode === id}
             tabIndex={mode === id ? 0 : -1}
-            className={`wh-mode ${mode === id ? "wh-mode--active" : ""}`}
+            className={`grid gap-0 wh-mode ${mode === id ? "wh-mode--active" : ""}`}
             onClick={() => onModeChange(id)}
           >
-            {id === "golden" && <span aria-hidden="true">★ </span>}
-            {label}
+            <div>
+              {id === "golden" && (
+                <span aria-hidden="true" className="text-xs">
+                  ★{" "}
+                </span>
+              )}
+              {label}
+            </div>
             {modes?.[id] === "finished" && <span className="wh-mode-done"> ✓ Played</span>}
           </button>
         ))}
       </div>
 
       {isGolden && board?.goldenLetter && (
-        <div className="wh-panel wh-golden-intro">
+        <div className="dc-panel wh-golden-intro">
           <p className="p2">Today&apos;s golden letter</p>
           <p className="wh-golden-letter" aria-label={`Today's golden letter is ${board.goldenLetter.toUpperCase()}`}>
             {board.goldenLetter.toUpperCase()}
@@ -99,7 +104,7 @@ export const WordHuntStart = ({
         </div>
       )}
 
-      <div className="wh-panel">
+      <div className="dc-panel">
         <h2 className="h4 mb-2">How to play</h2>
         <ul className="wh-rules p2">
           <li>Drag across letters that touch (even diagonally) to make words.</li>
@@ -121,12 +126,18 @@ export const WordHuntStart = ({
       <WordHuntLeaderboard refreshKey={leaderboardRefreshKey} mode={mode} />
 
       {status === "finished" ? (
-        <button type="button" className="btn wh-btn" onClick={onViewResults}>
+        <button type="button" className="btn dc-btn" onClick={onViewResults}>
           View today&apos;s results
         </button>
       ) : (
-        <button type="button" className="btn wh-btn" onClick={onStart} disabled={isStarting}>
-          {isStarting ? "Starting…" : status === "in_progress" ? "Resume Game" : isGolden ? "Start Golden Game" : "Start Game"}
+        <button type="button" className="btn dc-btn" onClick={onStart} disabled={isStarting}>
+          {isStarting
+            ? "Starting…"
+            : status === "in_progress"
+              ? "Resume Game"
+              : isGolden
+                ? "Start Golden Game"
+                : "Start Game"}
         </button>
       )}
     </div>
