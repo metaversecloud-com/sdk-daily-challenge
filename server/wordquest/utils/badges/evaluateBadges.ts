@@ -1,6 +1,12 @@
 import type { ChallengeRun, WordQuestStatsData } from "@shared/wordquest/WordQuestTypes";
 import { BADGES, type BadgeName } from "./badgeCatalog.js";
 
+// Different days in one week with a daily win (Hot Streak), and weeks in a row with a daily win (Week Warrior and
+// Month Master).
+const HOT_STREAK_WIN_DAYS = 3;
+const WEEK_WARRIOR_WEEKS = 4;
+const MONTH_MASTER_WEEKS = 8;
+
 /**
  * Daily word badges, worked out from the saved stats alone.
  * Safe to call after every game: awarding skips badges the visitor already has,
@@ -12,9 +18,9 @@ export const evaluateDailyBadges = (stats: WordQuestStatsData): BadgeName[] => {
   const earned: BadgeName[] = [];
 
   if (stats.gamesWon >= 1) earned.push(BADGES.firstWin);
-  if (stats.maxStreak >= 3) earned.push(BADGES.hotStreak);
-  if (stats.maxStreak >= 7) earned.push(BADGES.weekWarrior);
-  if (stats.maxStreak >= 30) earned.push(BADGES.monthMaster);
+  if ((stats.winDays?.days.length ?? 0) >= HOT_STREAK_WIN_DAYS) earned.push(BADGES.hotStreak);
+  if ((stats.weekStreak?.best ?? 0) >= WEEK_WARRIOR_WEEKS) earned.push(BADGES.weekWarrior);
+  if ((stats.weekStreak?.best ?? 0) >= MONTH_MASTER_WEEKS) earned.push(BADGES.monthMaster);
   if (solvedIn(1)) earned.push(BADGES.holeInOne);
   if (solvedIn(3)) earned.push(BADGES.quickDraw);
   if ((dist[5] ?? 0) > 0) earned.push(BADGES.closeCall);
@@ -25,8 +31,8 @@ export const evaluateDailyBadges = (stats: WordQuestStatsData): BadgeName[] => {
 
 /**
  * Single-run Timed / One Shot badges. Call once, when the run has just ended.
- * Podium, Time Keeper, Iron Will and the across-modes badges need leaderboard
- * rank or saved counters, so they are a later step.
+ * Podium, Time Keeper, Iron Will, All-Rounder and Triple Threat need leaderboard rank or saved counters, so they
+ * are a later step. Daily Devotion is checked by the caller from the week's played days (recordPlayedDay).
  */
 export const evaluateChallengeBadges = (run: ChallengeRun): BadgeName[] => {
   if (run.status === "playing") return [];

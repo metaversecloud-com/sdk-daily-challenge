@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChallengeGameState, ChallengeMode } from "@shared/wordquest/WordQuestTypes";
+import { ModalCloseButton } from "@/components/ModalCloseButton";
 import { WordQuestChallengeLeaderboard } from "./WordQuestChallengeLeaderboard";
 
 interface Props {
@@ -22,13 +23,13 @@ export const WordQuestChallengeLeaderboardModal = ({
   const hasResult = !!state?.words && !!state.score;
   const [tab, setTab] = useState<"results" | "leaderboard">(hasResult ? "results" : "leaderboard");
   const dialogRef = useRef<HTMLDivElement>(null);
-  const backRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
 
   // Move focus into the dialog, and give it back when it closes
   useEffect(() => {
     previouslyFocused.current = document.activeElement as HTMLElement | null;
-    backRef.current?.focus();
+    closeRef.current?.focus();
     return () => previouslyFocused.current?.focus();
   }, []);
 
@@ -59,26 +60,14 @@ export const WordQuestChallengeLeaderboardModal = ({
     <div className="wq-lbmodal-backdrop" onClick={onClose}>
       <div
         ref={dialogRef}
-        className="wq-lbmodal"
+        className="wq-lbmodal dc-modal-closable"
         role="dialog"
         aria-modal="true"
         aria-labelledby="wq-lbmodal-title"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={onKeyDown}
       >
-        <button ref={backRef} type="button" className="wq-back-btn" onClick={onClose}>
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
-            <path
-              d="M19 12H5M12 5l-7 7 7 7"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          Go back
-        </button>
+        <ModalCloseButton ref={closeRef} onClick={onClose} />
 
         {hasResult ? (
           <div className="dc-tabs" role="tablist">
@@ -91,13 +80,13 @@ export const WordQuestChallengeLeaderboardModal = ({
                 className={tab === t ? "dc-tab dc-tab--active" : "dc-tab"}
                 onClick={() => setTab(t)}
               >
-                {t === "results" ? "Results" : "Leaderboard"}
+                {t === "results" ? "Results" : "Leaderboard · All time"}
               </button>
             ))}
           </div>
         ) : (
           <h2 className="h4" id="wq-lbmodal-title">
-            Leaderboard
+            Leaderboard · All time
           </h2>
         )}
 

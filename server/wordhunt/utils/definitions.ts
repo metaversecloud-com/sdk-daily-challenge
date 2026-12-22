@@ -1,7 +1,6 @@
 import fs from "fs";
 import path from "path";
 import { WordHuntDefinition, WordHuntPartOfSpeech } from "@shared/wordhunt/WordHuntTypes.js";
-import { TOPIA_WORD } from "./badges.js";
 
 // Generated from WordNet by `npm run build:definitions` (see wordhunt/scripts/buildDefinitions.ts for the format).
 // Resolved from the working directory like the dictionary, since the server always runs from `server/`.
@@ -28,13 +27,6 @@ const getEntries = () => {
       const [word, baseWord, pos, frequency, text] = line.split("\t");
       entries.set(word, { baseWord, partOfSpeech: PARTS_OF_SPEECH[pos], frequency: Number(frequency) || 0, text });
     }
-    // "Topia" isn't in WordNet, but finding it earns a badge, so it gets its own definition.
-    entries.set(TOPIA_WORD, {
-      baseWord: "",
-      partOfSpeech: "noun",
-      frequency: 0,
-      text: "the virtual world where you're playing Word Hunt",
-    });
   }
   return entries;
 };

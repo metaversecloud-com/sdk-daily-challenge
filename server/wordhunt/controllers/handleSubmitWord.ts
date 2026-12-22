@@ -54,9 +54,9 @@ export const handleSubmitWord = async (req: Request, res: Response) => {
     if (!isGameActive(game)) {
       // Rare: the timer ran out without the game being ended. Load the latest save (with stats) to finish it.
       // finishGame also records the score on today's leaderboard (and awards CROWN! for classic games).
-      const { visitor, game: latestGame, stats } = await getWordHuntVisitor(credentials, { mode });
+      const { visitor, game: latestGame, stats, activity } = await getWordHuntVisitor(credentials, { mode });
       if (latestGame && latestGame.gameId === gameId && finalizeIfExpired(latestGame)) {
-        await finishGame({ credentials, visitor, game: latestGame, stats });
+        await finishGame({ credentials, visitor, game: latestGame, stats, activity });
         game = latestGame;
       }
       return respond("game_over");

@@ -7,19 +7,24 @@ import { getPointsForWord } from "../../wordhunt/utils/constants.js";
 import { isBlockedWord, isValidWord } from "../../wordhunt/utils/dictionary.js";
 import { getWordOfTheDay } from "../../wordhunt/utils/wordOfTheDay.js";
 import { clearGameCache, fromStoredGame, toStoredGame } from "../../wordhunt/utils/gameState.js";
+import { getWeekday, getWeekNumber } from "@shared/weeks.js";
 
 jest.mock("@utils/index.js", () => ({
   errorHandler: jest.fn(({ error, res }: any) => res?.status(500).json({ success: false, error: String(error) })),
   getCredentials: jest.fn((query: any) => ({ ...query, visitorId: Number(query.visitorId) })),
   getVisitor: (...args: any[]) => require("@utils/getVisitor.js").getVisitor(...args),
   // The ecosystem's Word Hunt badge items (cached on the server), which define the badges and give their pictures.
-  getGameBadgeItems: jest.fn(async () =>
-    jest
-      .requireActual("../../wordhunt/dev/mockBadgeItems.js")
-      .MOCK_WORD_HUNT_BADGE_ITEMS.map((item: any) =>
-        item.name === "Amateur Hunter" ? { ...item, image_path: "amateur.png" } : item,
-      ),
+  // WordQuest's items are only asked for when a Word Hunt game earns Daily Devotion (a WordQuest badge).
+  getGameBadgeItems: jest.fn(async (_credentials: unknown, game: string) =>
+    game === "wordquest"
+      ? [{ id: "dd", name: "Daily Devotion", image_path: "", metadata: { game: "wordquest" } }]
+      : jest
+          .requireActual("../../wordhunt/dev/mockBadgeItems.js")
+          .MOCK_WORD_HUNT_BADGE_ITEMS.map((item: any) =>
+            item.name === "Rookie Sleuth" ? { ...item, image_path: "rookie.png" } : item,
+          ),
   ),
+  getVisitorBadges: jest.requireActual("../../utils/getVisitorBadges.js").getVisitorBadges,
 }));
 
 // Granting badges needs the Topia ecosystem inventory; which badges are earned is covered by badges.test.ts.
@@ -198,8 +203,8 @@ describe("wordhunt routes", () => {
       .get("/api/game-state")
       .query({ ...baseCreds, game: "wordhunt" });
 
-    const amateur = res.body.data.badges.find((badge: { name: string }) => badge.name === "Amateur Hunter");
-    expect(amateur).toMatchObject({ earned: false, image: "amateur.png" });
+    const amateur = res.body.data.badges.find((badge: { name: string }) => badge.name === "Rookie Sleuth");
+    expect(amateur).toMatchObject({ earned: false, image: "rookie.png" });
     expect(res.body.data.badges.length).toBeGreaterThan(1);
   });
 
@@ -207,9 +212,9 @@ describe("wordhunt routes", () => {
     mockVisitorWithGame(makeGame({ foundWords: [{ word: "cat", points: 200 }] }));
     const res = await request(makeApp()).post("/api/wordhunt/end").query(baseCreds).send({ gameId: "game-1" });
 
-    // Amateur Hunter is earned by finishing a first game.
-    const amateur = res.body.data.badges.find((badge: { name: string }) => badge.name === "Amateur Hunter");
-    expect(amateur).toMatchObject({ earned: true, image: "amateur.png" });
+    // Rookie Sleuth is earned by finishing a first game.
+    const amateur = res.body.data.badges.find((badge: { name: string }) => badge.name === "Rookie Sleuth");
+    expect(amateur).toMatchObject({ earned: true, image: "rookie.png" });
   });
 
   test("GET /game-state?game=wordhunt tells world admins they're admins", async () => {
@@ -221,7 +226,9 @@ describe("wordhunt routes", () => {
   });
 
   test("GET /game-state?game=wordhunt finalizes a game whose timer ran out", async () => {
-    const visitor = mockVisitorWithGame(makeGame({ endsAt: Date.now() - 60_000 }));
+    const visitor = mockVisitorWithGame(
+      makeGame({ board: { ...testBoard, date: getBoardDate() }, endsAt: Date.now() - 60_000 }),
+    );
     const res = await request(makeApp())
       .get("/api/game-state")
       .query({ ...baseCreds, game: "wordhunt" });
@@ -232,6 +239,7 @@ describe("wordhunt routes", () => {
       {
         [`${DATA_KEY}.wordhunt.game`]: expect.objectContaining({ endReason: "timeout" }),
         [`${DATA_KEY}.wordhunt.stats`]: expect.objectContaining({ gamesPlayed: 1 }),
+        [`${DATA_KEY}.activity`]: expect.objectContaining({ days: expect.any(Array) }),
       },
       { analytics: expect.arrayContaining([expect.objectContaining({ analyticName: "completions" })]) },
     );
@@ -318,7 +326,11 @@ describe("wordhunt routes", () => {
   });
 
   test("POST /wordhunt/end reveals the word of the day, but game-state hides it during the game", async () => {
-    const todaysGame = makeGame({ board: { ...testBoard, date: getBoardDate() } });
+    // A found word, so ending early finishes the game rather than discarding it.
+    const todaysGame = makeGame({
+      board: { ...testBoard, date: getBoardDate() },
+      foundWords: [{ word: "cat", points: 200 }],
+    });
     mockVisitorWithGame(todaysGame);
     const during = await request(makeApp())
       .get("/api/game-state")
@@ -341,6 +353,7 @@ describe("wordhunt routes", () => {
       {
         [`${DATA_KEY}.wordhunt.game`]: expect.objectContaining({ gameId: "game-1", endReason: "timeout" }),
         [`${DATA_KEY}.wordhunt.stats`]: expect.objectContaining({ gamesPlayed: 1 }),
+        [`${DATA_KEY}.activity`]: expect.objectContaining({ days: expect.any(Array) }),
       },
       { analytics: expect.arrayContaining([expect.objectContaining({ analyticName: "completions" })]) },
     );
@@ -443,7 +456,7 @@ describe("wordhunt routes", () => {
     expect(visitor.updateDataObject).not.toHaveBeenCalled();
   });
 
-  test("POST /wordhunt/submit-word accepts TOPIA when it's on the board", async () => {
+  test("POST /wordhunt/submit-word doesn't accept TOPIA, which isn't a dictionary word", async () => {
     const topiaBoard = { ...testBoard, tiles: ["T", "O", "P", "I", "A", ...TEST_TILES.slice(5)] };
     mockVisitorWithGame(makeGame({ board: topiaBoard }));
     const res = await request(makeApp())
@@ -451,7 +464,7 @@ describe("wordhunt routes", () => {
       .query(baseCreds)
       .send({ gameId: "game-1", path: [0, 1, 2, 3, 4] });
 
-    expect(res.body.data).toMatchObject({ result: "valid", word: "topia", points: 800 });
+    expect(res.body.data).toMatchObject({ result: "not_a_word", word: "topia", points: 0 });
   });
 
   test("POST /wordhunt/submit-word rejects words after the timer ends", async () => {
@@ -474,6 +487,110 @@ describe("wordhunt routes", () => {
 
     expect(res.status).toBe(400);
     expect(res.body.success).toBe(false);
+  });
+
+  test("POST /wordhunt/end deletes a game left before finding any words, so it can be started again", async () => {
+    const asset = { dataObject: {}, updateDataObject: jest.fn().mockResolvedValue({}) };
+    mockGetDroppedAsset.mockResolvedValue(asset);
+    const visitor = mockVisitorWithGame(makeGame({ board: { ...testBoard, date: getBoardDate() } }));
+    const res = await request(makeApp())
+      .post("/api/wordhunt/end")
+      .query({ ...baseCreds, profileId: "p1" })
+      .send({ gameId: "game-1" });
+
+    expect(res.body.data).toMatchObject({ game: null, mode: "classic", modes: { classic: "not_started" } });
+    // Only the game is deleted: no stats, badges, activity, or leaderboard entry.
+    expect(visitor.updateDataObject).toHaveBeenCalledTimes(1);
+    expect(visitor.updateDataObject).toHaveBeenCalledWith({ [`${DATA_KEY}.wordhunt.game`]: null }, {});
+    expect(asset.updateDataObject).not.toHaveBeenCalled();
+
+    // Starting again gives a fresh game instead of today's results.
+    visitor.dataObject[DATA_KEY].wordhunt = { game: null } as any;
+    const restart = await request(makeApp()).post("/api/wordhunt/start").query(baseCreds);
+    expect(restart.body.data.game).toMatchObject({ endedAt: null });
+    expect(restart.body.data.game.gameId).not.toBe("game-1");
+  });
+
+  test("POST /wordhunt/end still finishes a game with no words once the timer has run out", async () => {
+    const visitor = mockVisitorWithGame(
+      makeGame({ board: { ...testBoard, date: getBoardDate() }, endsAt: Date.now() - 1000 }),
+    );
+    const res = await request(makeApp()).post("/api/wordhunt/end").query(baseCreds).send({ gameId: "game-1" });
+
+    expect(res.body.data.game).toMatchObject({ endReason: "timeout", score: 0 });
+    expect(res.body.data.modes.classic).toBe("finished");
+    expect(visitor.updateDataObject.mock.calls[0][0][`${DATA_KEY}.wordhunt.stats`]).toMatchObject({ gamesPlayed: 1 });
+  });
+
+  test("GET /game-state?game=wordhunt clears a finished game from an earlier day", async () => {
+    const visitor = mockVisitorWithGame(makeGame({ endedAt: Date.now() - 60_000, endReason: "timeout" }));
+    const res = await request(makeApp())
+      .get("/api/game-state")
+      .query({ ...baseCreds, game: "wordhunt" });
+
+    expect(res.body.data.byMode.classic.game).toBeNull();
+    expect(res.body.data.modes.classic).toBe("not_started");
+    expect(visitor.updateDataObject).toHaveBeenCalledTimes(1);
+    expect(visitor.updateDataObject).toHaveBeenCalledWith({ [`${DATA_KEY}.wordhunt.game`]: null }, {});
+  });
+
+  test("GET /game-state?game=wordhunt counts an earlier day's unfinished game, then clears it", async () => {
+    const visitor = mockVisitorWithGame(makeGame({ endsAt: Date.now() - 60_000 }));
+    const res = await request(makeApp())
+      .get("/api/game-state")
+      .query({ ...baseCreds, game: "wordhunt" });
+
+    // It counts toward the stats and that day's activity, but isn't today's game.
+    expect(res.body.data.modes.classic).toBe("not_started");
+    expect(res.body.data.byMode.classic.game).toBeNull();
+    expect(visitor.updateDataObject).toHaveBeenCalledTimes(1);
+    const [update] = visitor.updateDataObject.mock.calls[0];
+    expect(update[`${DATA_KEY}.wordhunt.game`]).toBeNull();
+    expect(update[`${DATA_KEY}.wordhunt.stats`]).toMatchObject({ gamesPlayed: 1 });
+    expect(update[`${DATA_KEY}.activity`]).toEqual({ week: getWeekNumber("2026-01-01"), days: [3] });
+  });
+
+  test("POST /wordhunt/end counts the day for Daily Devotion and grants it on the third day this week", async () => {
+    mockGetDroppedAsset.mockResolvedValue({ dataObject: {}, updateDataObject: jest.fn().mockResolvedValue({}) });
+    const today = getBoardDate();
+    const otherDays = [0, 1, 2, 3, 4, 5, 6].filter((day) => day !== getWeekday(today)).slice(0, 2);
+    const visitor: any = mockVisitorWithGame(
+      makeGame({ board: { ...testBoard, date: today }, foundWords: [{ word: "cat", points: 200 }] }),
+    );
+    visitor.dataObject[DATA_KEY].activity = { week: getWeekNumber(today), days: otherDays };
+    Object.assign(visitor, {
+      fetchInventoryItems: jest.fn().mockResolvedValue(undefined),
+      inventoryItems: [],
+      grantInventoryItem: jest.fn().mockResolvedValue({}),
+      fireToast: jest.fn().mockResolvedValue({}),
+    });
+
+    const res = await request(makeApp())
+      .post("/api/wordhunt/end")
+      .query({ ...baseCreds, profileId: "p1" })
+      .send({ gameId: "game-1" });
+
+    expect(res.body.data.newBadges).toContain("Daily Devotion");
+    expect(visitor.grantInventoryItem).toHaveBeenCalledWith(expect.objectContaining({ name: "Daily Devotion" }), 1);
+    const [update] = visitor.updateDataObject.mock.calls[0];
+    expect(update[`${DATA_KEY}.activity`]).toEqual({
+      week: getWeekNumber(today),
+      days: [...otherDays, getWeekday(today)].sort((x, y) => x - y),
+    });
+  });
+
+  test("POST /wordhunt/end doesn't check Daily Devotion again on a day already counted", async () => {
+    const today = getBoardDate();
+    const visitor: any = mockVisitorWithGame(
+      makeGame({ board: { ...testBoard, date: today }, foundWords: [{ word: "cat", points: 200 }] }),
+    );
+    visitor.dataObject[DATA_KEY].activity = { week: getWeekNumber(today), days: [0, 1, 2, 3, 4, 5, 6] };
+    visitor.fetchInventoryItems = jest.fn();
+
+    await request(makeApp()).post("/api/wordhunt/end").query(baseCreds).send({ gameId: "game-1" });
+
+    expect(visitor.fetchInventoryItems).not.toHaveBeenCalled();
+    expect(visitor.updateDataObject.mock.calls[0][0]).not.toHaveProperty(`${DATA_KEY}.activity`);
   });
 
   test("POST /wordhunt/end lets the player quit early and keeps their words", async () => {
@@ -672,7 +789,7 @@ describe("wordhunt analytics", () => {
     const badgeKeys = options.analytics
       .filter((event: any) => event.analyticName === "badgesAwarded")
       .map((event: any) => event.uniqueKey);
-    expect(badgeKeys.sort()).toEqual(["p1-Amateur Hunter", "p1-Big Word Hunter"]);
+    expect(badgeKeys.sort()).toEqual(["p1-Big Word Catcher", "p1-Rookie Sleuth"]);
 
     const counters = incrementedCounters();
     const day = "wordHuntAnalytics.2026-01-01";
@@ -748,7 +865,8 @@ describe("wordhunt analytics", () => {
     // Saved without a "starts" event.
     expect(visitor.updateDataObject).toHaveBeenCalledWith({ [`${DATA_KEY}.wordhunt.game`]: expect.anything() }, {});
 
-    mockVisitorWithGame(started.body.data.game, { isAdmin: true, replayDate: getBoardDate() });
+    const withWord = { ...started.body.data.game, foundWords: [{ word: "cat", points: 200 }] };
+    mockVisitorWithGame(withWord, { isAdmin: true, replayDate: getBoardDate() });
     const ended = await request(app)
       .post("/api/wordhunt/end")
       .query(baseCreds)
@@ -874,7 +992,7 @@ describe("wordhunt golden letter mode", () => {
       gamesPlayed: 3,
       totalScore: 900,
       bestScore: 500,
-      streak: { current: 1, best: 2, lastDate: "2026-01-01" },
+      weekStreak: { current: 1, best: 2, lastWeek: 2921 },
     };
     const visitor = mockGoldenVisitor(
       goldenGame({ board: { ...goldenBoard, date: getBoardDate() }, foundWords, goldenBestStreak: 2 }),
@@ -897,7 +1015,7 @@ describe("wordhunt golden letter mode", () => {
     // Classic stats are untouched; only the golden bests are added.
     expect(update[`${DATA_KEY}.wordhunt.stats`]).toEqual({
       ...classicStats,
-      foundTopia: false,
+      foundWordOfTheDay: false,
       foundLongWord: false,
       wonCrown: false,
       goldenBestStreak: 2,

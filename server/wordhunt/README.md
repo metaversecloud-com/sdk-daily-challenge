@@ -40,7 +40,7 @@ Opening Word Hunt resumes a game in progress in either mode, shows the results o
 - **One Topia request per word**: the server keeps each in-progress game in memory (`gameState.ts`), so submitting a word doesn't reload the visitor's data object; only the new word is saved (`game.found.<word>`). Found words are stored as a map so parallel saves never overwrite each other. Games saved in the older `foundWords` list format still load. Set `WORDHUNT_MOCK_LATENCY_MS` on the dev mock server to simulate a slow Topia API.
 - **Timer**: the server stores `endsAt` and rejects words more than 3s after it. Games abandoned mid-play are marked finished the next time the player loads the game.
 - **Word of the Day** (`utils/wordOfTheDay.ts`): the longest word on the day's board that has a definition (longer words WordNet can't define are skipped), shown with its definition on the results screen. Ties go to the more common word, then alphabetical order. It is only sent to the client once the player's game has ended, so it can't be read from the network mid-game.
-- **Definitions** (`data/definitions.tsv`, read by `utils/definitions.ts`): generated from [WordNet 3.1](https://wordnet.princeton.edu/) for the ENABLE words it covers (about 104k of 173k), with inflected forms mapped to their base word ("rematches" → "rematch"). "Topia" has a custom definition. To regenerate after changing `enable1.txt`, run `npm run build:definitions` from `server/` (uses the `wordnet-db` dev dependency; the server itself never loads WordNet). WordNet's license is in `data/WORDNET_LICENSE.txt`.
+- **Definitions** (`data/definitions.tsv`, read by `utils/definitions.ts`): generated from [WordNet 3.1](https://wordnet.princeton.edu/) for the ENABLE words it covers (about 104k of 173k), with inflected forms mapped to their base word ("rematches" → "rematch"). To regenerate after changing `enable1.txt`, run `npm run build:definitions` from `server/` (uses the `wordnet-db` dev dependency; the server itself never loads WordNet). WordNet's license is in `data/WORDNET_LICENSE.txt`.
 
 ## Data object
 
@@ -48,9 +48,18 @@ Stored on the visitor data object under the per-world key from `getVisitor`:
 
 ```
 "${urlSlug}-${sceneDropId}": {
-  wordhunt: { game: WordHuntGame }   // see shared/wordhunt/WordHuntTypes.ts
+  wordhunt: {
+    game: WordHuntGame | null,        // today's classic game; see shared/wordhunt/WordHuntTypes.ts
+    stats: WordHuntStats,             // lifetime classic stats (badges)
+    golden: { game: WordHuntGame | null },
+  },
+  activity: { week: number, days: number[] },  // days this week with a finished game in any mode (Daily Devotion)
 }
 ```
+
+Only today's game is kept for each mode. A finished game from an earlier day is cleared (its result already lives on in `stats`) the next time Word Hunt is opened or the game is closed out, so old boards and found words never pile up. `activity` only holds the current week (see `shared/weeks.ts`).
+
+**Leaving early before finding a word** doesn't use up the day's game: `POST /end` deletes it (no stats, badges, activity or leaderboard entry) and returns `game: null` with the mode `not_started`, so the player can start again. Quitting after finding a word, or the timer running out, finishes the game as usual.
 
 ### Daily leaderboard
 
@@ -99,20 +108,22 @@ Board difficulty rating.
 
 14 badges (12 classic + 2 Golden Letter), stored as Topia ecosystem inventory BADGE items with `metadata.game: "wordhunt"` (uploaded in the inventory ZIP). The inventory defines each badge; the code only holds the award rules.
 
-| Item field / metadata  | Used for                                                                                          |
-| ---------------------- | ------------------------------------------------------------------------------------------------- |
-| `name`                 | What's granted and what the player's inventory holds                                              |
-| `description`, picture | Badges tab                                                                                        |
-| `metadata.slug`        | Which award rule in `BADGE_RULES` (`utils/badges.ts`) the badge uses                              |
-| `metadata.target`      | How much a counting badge needs (games played, best score, total score, day streak, golden bests) |
-| `metadata.mode`        | `classic` or `golden`: which Badges tab section it's in                                           |
-| `metadata.category`    | Group within the section (`play`, `score`, `special`, `golden`)                                   |
-| `metadata.sortOrder`   | Order on the Badges tab                                                                           |
-| `metadata.displayName` | Name shown on the Badges tab (falls back to `name`)                                               |
+| Item field / metadata  | Used for                                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| `name`                 | What's granted and what the player's inventory holds                                         |
+| `description`, picture | Badges tab                                                                                   |
+| `metadata.slug`        | Which award rule in `BADGE_RULES` (`utils/badges.ts`) the badge uses                         |
+| `metadata.target`      | How much a counting badge needs (games played, best score, total score, weeks, golden bests) |
+| `metadata.mode`        | `classic` or `golden`: which Badges tab section it's in                                      |
+| `metadata.category`    | Group within the section (`play`, `score`, `special`, `golden`)                              |
+| `metadata.sortOrder`   | Order on the Badges tab                                                                      |
+| `metadata.displayName` | Name shown on the Badges tab (falls back to `name`)                                          |
 
-An item whose `slug` has no rule, or a counting badge without a numeric `target`, is skipped with a warning. Only Word Hunt items are listed or granted, so other games' badges in the same ecosystem never show up here. Slugs: `streak-7-day`, `amateur-hunter`, `novice-hunter`, `seasoned-hunter`, `score-5k`, `score-10k`, `score-15k`, `score-20k`, `score-100k-total`, `found-topia`, `long-word`, `crown`, `gold-rush`, `midas-touch`. The dev mock server uses a copy of the items in `dev/mockBadgeItems.ts`.
+An item whose `slug` has no rule, or a counting badge without a numeric `target`, is skipped with a warning. Only Word Hunt items are listed or granted, so other games' badges in the same ecosystem never show up here. Slugs: `streak-4-week`, `rookie-sleuth`, `junior-sleuth`, `seasoned-sleuth`, `score-5k`, `score-10k`, `score-15k`, `score-20k`, `score-100k-total`, `treasure-finder`, `big-word-catcher`, `crown`, `gold-rush`, `midas-touch`. The dev mock server uses a copy of the items in `dev/mockBadgeItems.ts`.
 
-- Lifetime stats are saved with each finished game at `wordhunt.stats` on the visitor data object (games played, total/best score, day streak, found "Topia", found a 7+ letter word). Earned badges are derived from them and the inventory items (`utils/badges.ts`), granted by item name (`utils/grantBadges.ts`), and announced with a toast.
+- Lifetime stats are saved with each finished game at `wordhunt.stats` on the visitor data object (games played, total/best score, week streak, found the word of the day, found a 7+ letter word). Stats saved with the older day-in-a-row `streak` and `foundTopia` fields are converted when loaded: the day streak becomes a one-week streak in the week it was last played. Earned badges are derived from them and the inventory items (`utils/badges.ts`), granted by item name (`utils/grantBadges.ts`), and announced with a toast.
 - The badge list (each badge with `earned` and `progress`) comes with the page state (`GET /api/game-state?game=wordhunt` → `badges`), so opening the Badges tab makes no request. Loading it also grants any earned badge missing from the player's inventory. `POST /end` sends the list again with the finished game counted (`utils/getWordHuntBadges.ts`).
-- "Topia" is added to the dictionary so the word can be found.
+- **4-Week Streak** (`streak-4-week`, `target: 4`) counts weeks in a row with at least one finished classic game. Weeks run Monday–Sunday by the board date (`week = floor((daysSince1970 + 3) / 7)`), so worlds that close on weekends or classes that meet a few days a week can keep a streak. Another game in the same week changes nothing, the next week adds one, and missing a whole week starts over at 1 (`stats.weekStreak: { current, best, lastWeek }`).
+- **Treasure Finder** (`treasure-finder`) is earned by finding that board's word of the day (`stats.foundWordOfTheDay`).
+- Finishing a game in either mode also counts toward the WordQuest **Daily Devotion** badge (3 different days in one week with a finished game in any mode). It's checked only when a game adds a new day to `activity`.
 - **CROWN!** is awarded when a finished **classic** game's score is at the top of today's classic leaderboard (a tie for first counts). `finishGame` records the score first, then checks the leaderboard (`tryIsDailyLeader`) and sets `stats.wonCrown`, so it is kept once earned even if someone later beats the score. Golden games can't earn it.

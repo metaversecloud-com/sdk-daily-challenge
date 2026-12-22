@@ -22,13 +22,22 @@ export const handleStartWordHunt = async (req: Request, res: Response) => {
     if (!mode) return res.status(400).json(UNKNOWN_MODE_ERROR);
     const board = getDailyBoard(undefined, mode);
 
-    const { visitor, game: existingGame, stats, replayDate, modes } = await getWordHuntVisitor(credentials, { mode });
+    const {
+      visitor,
+      game: existingGame,
+      stats,
+      replayDate,
+      modes,
+      activity,
+    } = await getWordHuntVisitor(credentials, {
+      mode,
+    });
 
     // Each player gets one game per daily board. If today's game has already finished, return it instead of
     // starting a new one so the player sees their results.
     if (existingGame && existingGame.board.date === board.date && !isGameActive(existingGame)) {
       if (finalizeIfExpired(existingGame)) {
-        await finishGame({ credentials, visitor, game: existingGame, stats });
+        await finishGame({ credentials, visitor, game: existingGame, stats, activity });
       }
       const data: WordHuntGameStateResponse = {
         board,
@@ -49,7 +58,7 @@ export const handleStartWordHunt = async (req: Request, res: Response) => {
         const now = Date.now();
         existingGame.endedAt = Math.min(now, existingGame.endsAt);
         existingGame.endReason = now >= existingGame.endsAt ? "timeout" : "quit";
-        await finishGame({ credentials, visitor, game: existingGame, stats });
+        await finishGame({ credentials, visitor, game: existingGame, stats, activity });
       }
       // After an admin resets their play, their later games on this board are replays (left out of analytics).
       game = createGame(board, Date.now(), replayDate === board.date, mode);

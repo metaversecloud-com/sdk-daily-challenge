@@ -1,9 +1,10 @@
 import { getVisitor } from "@utils/index.js";
+import { readActivity } from "@utils/weeklyActivity.js";
 import { Credentials } from "../../types/index.js";
 import type { ChallengeRun, WordQuestVisitorData } from "@shared/wordquest/WordQuestTypes.js";
 import { getAnswerPool } from "./answerPool.js";
 import { pickDailyWord, getTodayDateString } from "./pickDailyWord.js";
-import { createDefaultStats, getYesterdayDateString } from "./stats.js";
+import { normalizeStats } from "./stats.js";
 
 type KeyParts = Pick<Credentials, "urlSlug" | "sceneDropId">;
 
@@ -41,12 +42,15 @@ export const getWordQuestVisitorData = async (
     }
   }
 
-  return { visitor, stored, challenge, isAdmin: !!visitor.isAdmin, ownedBadges: visitorInventory };
+  // The days this week the player finished any game in the app (for Daily Devotion)
+  const activity = readActivity(dataObject, credentials);
+
+  return { visitor, stored, challenge, activity, isAdmin: !!visitor.isAdmin, ownedBadges: visitorInventory };
 };
 
 /**
  * Today's daily puzzle: the stored one, or a new one if the stored puzzle is from an earlier day (isNew tells the
- * caller to save it). A skipped day breaks the streak.
+ * caller to save it). A new puzzle replaces the old one, so yesterday's guesses aren't kept; only the stats carry over.
  */
 export const getTodaysPuzzle = async (
   credentials: Credentials,
@@ -56,15 +60,11 @@ export const getTodaysPuzzle = async (
   if (stored && stored.date === today) {
     // Data saved before stats existed has none yet
     const { challenge: _challenge, ...rest } = stored;
-    return { puzzle: { ...rest, stats: stored.stats ?? createDefaultStats() }, isNew: false };
+    return { puzzle: { ...rest, stats: normalizeStats(stored.stats) }, isNew: false };
   }
 
-  // Copy so the stored object is never mutated
-  const stats = {
-    ...(stored?.stats ?? createDefaultStats()),
-    guessDistribution: [...(stored?.stats?.guessDistribution ?? createDefaultStats().guessDistribution)],
-  };
-  if (stats.lastWonDate !== getYesterdayDateString()) stats.currentStreak = 0;
+  // A copy, so the stored object is never mutated
+  const stats = normalizeStats(stored?.stats);
 
   const pool = await getAnswerPool(credentials);
   return {

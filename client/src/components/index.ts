@@ -6,6 +6,7 @@ export * from "./Badges.js";
 export * from "./ConfirmationModal.js";
 export * from "./Confetti.js";
 export * from "./Loading.js";
+export * from "./ModalCloseButton.js";
 export * from "./PageContainer.js";
 export * from "./PageFooter.js";
 export * from "./GameLayout.js";

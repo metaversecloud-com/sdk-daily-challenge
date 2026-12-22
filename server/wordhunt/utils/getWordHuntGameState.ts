@@ -7,8 +7,15 @@ import {
 } from "@shared/wordhunt/WordHuntTypes.js";
 import { Request } from "express";
 import { getCredentials } from "@utils/index.js";
-import { getDailyBoard } from "./board.js";
-import { finalizeIfExpired, finishGame, getValidWordsForGame, getWordHuntVisitor } from "./gameState.js";
+import { getBoardDate, getDailyBoard } from "./board.js";
+import {
+  clearStaleGames,
+  finalizeIfExpired,
+  finishGame,
+  getValidWordsForGame,
+  getWordHuntVisitor,
+  isStaleGame,
+} from "./gameState.js";
 import { getRevealedWordOfTheDay } from "./wordOfTheDay.js";
 import { buildBadgeList } from "./badges.js";
 import { getWordHuntBadgeCatalog, grantMissingBadges } from "./getWordHuntBadges.js";
@@ -43,7 +50,7 @@ export const getWordHuntGameState = async (
 ): Promise<WordHuntPageState> => {
   // Visitor details say whether the player is a world admin (shows the admin tools); the inventory says which badges
   // they own.
-  const { visitor, games, stats, modes, visitorInventory } = await getWordHuntVisitor(credentials, {
+  const { visitor, games, stats, modes, visitorInventory, activity } = await getWordHuntVisitor(credentials, {
     shouldGetVisitorDetails: true,
     includeInventory: true,
   });
@@ -56,14 +63,22 @@ export const getWordHuntGameState = async (
 
   // One at a time, so each finished game's stats build on the last. finishGame also records the score on today's
   // leaderboard.
+  // A game from an earlier day is cleared once it's finished (finishGame does that itself when it saves one), so the
+  // data object only ever holds today's games.
   let latestStats = stats;
+  const staleModes: WordHuntMode[] = [];
   for (const mode of WORD_HUNT_MODES) {
     const game = games[mode];
     if (game && finalizeIfExpired(game)) {
-      ({ stats: latestStats } = await finishGame({ credentials, visitor, game, stats: latestStats }));
-      modes[mode] = "finished";
+      ({ stats: latestStats } = await finishGame({ credentials, visitor, game, stats: latestStats, activity }));
+      // Only today's game decides today's status; an old unfinished game being closed out doesn't.
+      if (game.board.date === getBoardDate()) modes[mode] = "finished";
+    } else if (isStaleGame(game)) {
+      staleModes.push(mode);
     }
+    if (isStaleGame(game)) games[mode] = null;
   }
+  await clearStaleGames(credentials, visitor, staleModes);
 
   const serverTime = Date.now();
   const byMode = Object.fromEntries(

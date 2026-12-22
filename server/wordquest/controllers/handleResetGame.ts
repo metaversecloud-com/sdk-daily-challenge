@@ -4,7 +4,7 @@ import { getAnswerPool } from "../utils/answerPool.js";
 import { pickDailyWord, getTodayDateString } from "../utils/pickDailyWord.js";
 import { MAX_GUESSES, WORD_LENGTH } from "../utils/words.js";
 import { WordQuestVisitorData, WordQuestGameState, WordQuestPageState } from "@shared/wordquest/WordQuestTypes.js";
-import { createDefaultStats } from "../utils/stats.js";
+import { normalizeStats, toStatsView } from "../utils/stats.js";
 import {
   CHALLENGE_MODES,
   getChallengeKey,
@@ -32,7 +32,7 @@ export const handleResetGame = async (req: Request, res: Response) => {
       targetWord: pickDailyWord(today + Date.now(), pool),
       guesses: [],
       status: "playing",
-      stats: stored?.stats ?? createDefaultStats(),
+      stats: normalizeStats(stored?.stats),
     };
 
     await visitor.updateDataObject(
@@ -51,7 +51,7 @@ export const handleResetGame = async (req: Request, res: Response) => {
       status: "playing",
       maxGuesses: MAX_GUESSES,
       wordLength: WORD_LENGTH,
-      stats: puzzle.stats,
+      stats: toStatsView(puzzle.stats, today),
       challenges: Object.fromEntries(
         CHALLENGE_MODES.map((mode) => [mode, toChallengeView(mode, null, serverTime)]),
       ) as WordQuestPageState["challenges"],

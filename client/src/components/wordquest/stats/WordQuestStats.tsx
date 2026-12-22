@@ -20,14 +20,16 @@ export const WordQuestStats = ({ stats }: { stats: WordQuestStatsData }) => {
           <dt>Win rate</dt>
         </div>
         <div>
-          <dd>{stats.currentStreak}</dd>
-          <dt>Current streak</dt>
+          <dd>{stats.weekStreak?.current ?? 0}</dd>
+          <dt>Week streak</dt>
         </div>
         <div>
-          <dd>{stats.maxStreak}</dd>
-          <dt>Max streak</dt>
+          <dd>{stats.weekStreak?.best ?? 0}</dd>
+          <dt>Best week streak</dt>
         </div>
       </dl>
+
+      <p className="p3">A week streak counts weeks in a row (Monday to Sunday) with at least one daily win.</p>
 
       <h3 className="p2">Guess distribution</h3>
       <ol className="wq-dist">

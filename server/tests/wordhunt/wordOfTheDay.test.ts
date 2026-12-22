@@ -23,8 +23,8 @@ describe("wordhunt definitions", () => {
     expect(getDefinition("rematches")?.text).toBe(getDefinition("rematch")?.text);
   });
 
-  test("gives Topia its own definition and returns null for words WordNet doesn't know", () => {
-    expect(getDefinition("topia")?.text).toMatch(/virtual world/);
+  test("returns null for words WordNet doesn't know", () => {
+    expect(getDefinition("topia")).toBeNull();
     expect(getDefinition("schriks")).toBeNull();
   });
 

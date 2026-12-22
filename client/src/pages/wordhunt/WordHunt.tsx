@@ -109,6 +109,8 @@ export const WordHunt = () => {
   // Confetti plays when a game finishes on this screen, not every time a player reopens today's results.
   const [justFinished, setJustFinished] = useState(false);
   const [leaderboardVersion, setLeaderboardVersion] = useState(0);
+  // Shown on the start screen after leaving a game before finding any words (that game didn't count).
+  const [startNotice, setStartNotice] = useState("");
 
   // Difference between the server clock and this device's clock, so the timer matches the server.
   const clockOffsetRef = useRef(0);
@@ -168,6 +170,7 @@ export const WordHunt = () => {
     setNewBadges([]);
     setJustFinished(false);
     setFeedback(null);
+    setStartNotice("");
     setTab("play");
     setPhase("start");
     setLeaderboardVersion((version) => version + 1);
@@ -229,6 +232,7 @@ export const WordHunt = () => {
   /** Start screen: switch modes and show that mode's board and game (already loaded with the page). */
   const handleModeChange = (nextMode: WordHuntMode) => {
     if (nextMode === mode) return;
+    setStartNotice("");
     setMode(nextMode);
     saveMode(nextMode);
     setWordOfTheDay(null);
@@ -263,6 +267,7 @@ export const WordHunt = () => {
       }
       isEndingRef.current = false;
       announcedRef.current = new Set();
+      setStartNotice("");
       setNewBadges([]);
       setFeedback(null);
       setCurrentWord("");
@@ -291,6 +296,14 @@ export const WordHunt = () => {
       );
       applyGameState(response.data.data);
       const ended = response.data.data as WordHuntGameStateResponse;
+      // Leaving before finding any words deletes the game, so the player is back at the start and can play again.
+      if (!ended.game) {
+        isEndingRef.current = false;
+        setTab("play");
+        setStartNotice("No words found, so that game didn't count. You can start again whenever you're ready.");
+        setPhase("start");
+        return;
+      }
       setNewBadges(ended.newBadges ?? []);
       if (ended.badges) setBadges((current) => mergeBadges(current, ended.badges!));
     } catch (error) {
@@ -445,6 +458,7 @@ export const WordHunt = () => {
         <div id="wh-tabpanel" role="tabpanel" aria-labelledby={`wh-tab-${tab}`}>
           {tab === "play" ? (
             <WordHuntStart
+              notice={startNotice}
               mode={mode}
               onModeChange={handleModeChange}
               board={board}
@@ -554,7 +568,13 @@ export const WordHunt = () => {
           )}
         </p>
 
-        {showExitModal && <WordHuntExitModal onConfirm={endGame} onClose={() => setShowExitModal(false)} />}
+        {showExitModal && (
+          <WordHuntExitModal
+            hasWords={(game?.foundWords.length ?? 0) > 0}
+            onConfirm={endGame}
+            onClose={() => setShowExitModal(false)}
+          />
+        )}
       </main>
     );
   }

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 
+import { ModalCloseButton } from "@/components/ModalCloseButton";
 import { WordQuestStatsData } from "@shared/wordquest/WordQuestTypes";
 import { WordQuestStats } from "./WordQuestStats";
 import { WordQuestLeaderboard } from "../WordQuestLeaderboard";
@@ -13,12 +14,12 @@ interface Props {
 
 export const WordQuestStatsModal = ({ stats, status, targetWord, onClose }: Props) => {
   const panelRef = useRef<HTMLDivElement>(null);
-  const backRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     // Remember what had focus so we can give it back on close
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    backRef.current?.focus();
+    closeRef.current?.focus();
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -54,12 +55,13 @@ export const WordQuestStatsModal = ({ stats, status, targetWord, onClose }: Prop
     <div className="wq-modal-overlay" onClick={onClose}>
       <div
         ref={panelRef}
-        className="wq-modal"
+        className="wq-modal dc-modal-closable"
         role="dialog"
         aria-modal="true"
         aria-labelledby="stats-heading"
         onClick={(e) => e.stopPropagation()}
       >
+        <ModalCloseButton ref={closeRef} onClick={onClose} />
         {status === "lost" && targetWord && (
           <p className="p2 wq-result" role="status">
             Out of guesses! The word was <strong>{targetWord}</strong>.
@@ -72,9 +74,6 @@ export const WordQuestStatsModal = ({ stats, status, targetWord, onClose }: Prop
         )}
         <WordQuestStats stats={stats} />
         <WordQuestLeaderboard />
-        <button ref={backRef} type="button" className="btn wq-guess-btn wq-modal-back" onClick={onClose}>
-          Go back
-        </button>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 /**
  * Word Hunt types shared between client and server.
  */
+import type { WeekStreak } from "../weeks.js";
 
 /**
  * Game modes. Each mode has its own daily board, one game per player per day, and its own leaderboard and analytics.
@@ -164,9 +165,10 @@ export interface WordHuntStats {
   totalScore: number;
   /** Highest score in a single game. */
   bestScore: number;
-  /** Consecutive days with at least one finished game, by board date (YYYY-MM-DD). */
-  streak: { current: number; best: number; lastDate: string | null };
-  foundTopia: boolean;
+  /** Consecutive weeks (Monday–Sunday, by board date) with at least one finished game. */
+  weekStreak: WeekStreak;
+  /** Found the word of the day on that game's board (earns Treasure Finder). */
+  foundWordOfTheDay: boolean;
   /** Found a word with 7 or more letters. */
   foundLongWord: boolean;
   /** Finished a game with the top score on that day's leaderboard (earns the CROWN! badge). */

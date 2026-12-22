@@ -1,13 +1,15 @@
 import { Request, Response } from "express";
 import { AnalyticType } from "@rtsdk/topia";
 import { errorHandler, getCredentials } from "@utils/index.js";
+import { getActivityPath, recordPlayedDay } from "@utils/weeklyActivity.js";
 import { getTodaysPuzzle, getWordQuestPath, getWordQuestVisitorData } from "../utils/getWordQuestVisitorData.js";
 import { evaluateGuess } from "../utils/evaluateGuess.js";
 import { WORD_BANK_SET, WORD_LENGTH, MAX_GUESSES } from "../utils/words.js";
 import { WordQuestGameState } from "@shared/wordquest/WordQuestTypes.js";
-import { recordGameResult } from "../utils/stats.js";
+import { recordGameResult, toStatsView } from "../utils/stats.js";
 import { recordLeaderboardResult } from "../utils/leaderboard.js";
 import { evaluateDailyBadges } from "../utils/badges/evaluateBadges.js";
+import { BADGES } from "../utils/badges/badgeCatalog.js";
 import { buildBadgeData, grantEarnedBadges } from "../utils/badges/grantBadges.js";
 import { badgeEvents, modeEvents } from "../utils/analytics.js";
 
@@ -21,7 +23,7 @@ export const handleSubmitGuess = async (req: Request, res: Response) => {
     const credentials = getCredentials(req.query);
     const guess: string = (req.body.guess || "").toUpperCase();
 
-    const { visitor, stored } = await getWordQuestVisitorData(credentials);
+    const { visitor, stored, activity } = await getWordQuestVisitorData(credentials);
     const { puzzle } = await getTodaysPuzzle(credentials, stored);
 
     if (puzzle.status !== "playing") {
@@ -47,19 +49,25 @@ export const handleSubmitGuess = async (req: Request, res: Response) => {
     const analytics: AnalyticType[] = [];
     if (guesses.length === 1) analytics.push(...modeEvents(credentials, "daily", ["starts"]));
 
-    // Badges are granted before the save so their analytics can ride on the same write
+    // Badges are granted before the save so their analytics can ride on the same write. A finished game also counts
+    // as a day played this week (for Daily Devotion), saved in that same write.
     let owned;
+    const played = isOver ? recordPlayedDay(activity, puzzle.date) : null;
     if (isOver) {
       analytics.push(
         ...modeEvents(credentials, "daily", status === "won" ? ["completions", "wins"] : ["completions", "losses"]),
       );
-      const result = await grantEarnedBadges({ credentials, visitor, earned: evaluateDailyBadges(stats) });
+      const earned = [...evaluateDailyBadges(stats), ...(played?.earnsDailyDevotion ? [BADGES.dailyDevotion] : [])];
+      const result = await grantEarnedBadges({ credentials, visitor, earned });
       analytics.push(...badgeEvents(credentials, result.granted));
       owned = result.owned;
     }
 
     await visitor.updateDataObject(
-      { [getWordQuestPath(credentials)]: { ...puzzle, guesses, status, stats } },
+      {
+        [getWordQuestPath(credentials)]: { ...puzzle, guesses, status, stats },
+        ...(played?.isNewDay && { [getActivityPath(credentials)]: played.activity }),
+      },
       analytics.length ? { analytics } : {},
     );
 
@@ -78,7 +86,7 @@ export const handleSubmitGuess = async (req: Request, res: Response) => {
       status,
       maxGuesses: MAX_GUESSES,
       wordLength: WORD_LENGTH,
-      stats,
+      stats: toStatsView(stats, puzzle.date),
       ...(isOver && { targetWord: puzzle.targetWord, ...(await buildBadgeData(credentials, owned ?? {})) }),
     };
 

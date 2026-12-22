@@ -1,6 +1,7 @@
 import { KeyboardEvent, useRef } from "react";
 
 // components
+import { Accordion } from "@/components/Accordion";
 import { WordHuntLeaderboard } from "./WordHuntLeaderboard";
 
 // types
@@ -25,6 +26,8 @@ interface WordHuntStartProps {
   onViewResults: () => void;
   /** Changing this value reloads the leaderboard (e.g. after an admin clears it). */
   leaderboardRefreshKey?: string;
+  /** A message to show above the start button, e.g. after leaving a game that didn't count. */
+  notice?: string;
 }
 
 export const WordHuntStart = ({
@@ -36,6 +39,7 @@ export const WordHuntStart = ({
   onStart,
   onViewResults,
   leaderboardRefreshKey,
+  notice,
 }: WordHuntStartProps) => {
   const modeButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const status = modes?.[mode] ?? "not_started";
@@ -104,10 +108,13 @@ export const WordHuntStart = ({
         </div>
       )}
 
-      <div className="dc-panel">
-        <h2 className="h4 mb-2">How to play</h2>
+      {/* Collapsed by default, so the start button stays on screen in a small drawer. */}
+      <Accordion title="How to play">
         <ul className="wh-rules p2">
-          <li>Drag across letters that touch (even diagonally) to make words.</li>
+          <li>
+            Drag across letters that touch (even diagonally) to make words. Or tap each letter in order, then press
+            Enter.
+          </li>
           <li>Words need at least 3 letters. Each letter can be used once per word.</li>
           {isGolden ? (
             <>
@@ -119,11 +126,17 @@ export const WordHuntStart = ({
           ) : (
             <li>Longer words earn more points: 3 letters = 200, up to 1,400 for 8+ letters.</li>
           )}
-          <li>You have 2 minutes and one game per mode each day. There&apos;s a new board every day!</li>
+          <li>
+            You have 2 minutes and one game per mode each day. Leave before finding a word and it doesn&apos;t count.
+            There&apos;s a new board every day!
+          </li>
         </ul>
-      </div>
+      </Accordion>
 
-      <WordHuntLeaderboard refreshKey={leaderboardRefreshKey} mode={mode} />
+      {/* Always rendered, so screen readers announce the notice when it appears. */}
+      <p className={notice ? "p2" : "sr-only"} role="status">
+        {notice}
+      </p>
 
       {status === "finished" ? (
         <button type="button" className="btn dc-btn" onClick={onViewResults}>
@@ -140,6 +153,8 @@ export const WordHuntStart = ({
                 : "Start Game"}
         </button>
       )}
+
+      <WordHuntLeaderboard refreshKey={leaderboardRefreshKey} mode={mode} />
     </div>
   );
 };

@@ -359,3 +359,38 @@ body {
 .dc-badge:not(.dc-badge--tip-dismissed):focus-visible .dc-badge-tip {
   visibility: visible;
 }
+
+/* ---------- Modal close (X) button ---------- */
+
+/* A modal with an X in its top right corner. Content starts below the button so the two never overlap. The class is
+   doubled so it outranks each modal's own padding, whichever stylesheet loads last. */
+.dc-modal-closable.dc-modal-closable {
+  position: relative;
+  padding-top: 52px;
+}
+
+.dc-modal-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--dc-navy);
+  background: var(--dc-panel);
+  border: 2px solid var(--dc-navy);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.dc-modal-close:hover {
+  background: var(--dc-panel-hover);
+}
+
+.dc-modal-close:focus-visible {
+  outline: 3px solid var(--dc-focus);
+  outline-offset: 2px;
+}

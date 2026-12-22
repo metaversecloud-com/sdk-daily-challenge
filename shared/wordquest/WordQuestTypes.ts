@@ -1,3 +1,5 @@
+import type { WeekDays, WeekStreak } from "../weeks.js";
+
 export type LetterState = "correct" | "present" | "absent" | "unused";
 
 export interface GuessResult {
@@ -8,10 +10,13 @@ export interface GuessResult {
 export interface WordQuestStatsData {
   gamesPlayed: number;
   gamesWon: number;
-  currentStreak: number;
-  maxStreak: number;
   lastWonDate: string | null;
   guessDistribution: number[]; // index 0 = solved in 1 guess, index 5 = solved in 6
+  // Consecutive weeks (Monday–Sunday) with at least one daily win. Sent to the client with `current` already 0 when a
+  // whole week has been missed.
+  weekStreak: WeekStreak;
+  // The days of the current week with a daily win (for Hot Streak)
+  winDays: WeekDays | null;
 }
 
 // What the client receives

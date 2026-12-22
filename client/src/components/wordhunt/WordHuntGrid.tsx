@@ -36,9 +36,18 @@ export const WordHuntGrid = ({
   const pathRef = useRef<number[]>([]);
   const isDraggingRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
+  // While a word is being built by tapping, a press is a tap on one letter (handled when it's released), not a drag.
+  const tapPressRef = useRef<number | null>(null);
 
   const [path, setPath] = useState<number[]>([]);
-  const [isKeyboardPath, setIsKeyboardPath] = useState(false);
+  // The word is being built one letter at a time (tap/click or keyboard) and is sent with the Enter button.
+  const [isTapPath, setIsTapPathState] = useState(false);
+  const isTapPathRef = useRef(false);
+
+  const setIsTapPath = (value: boolean) => {
+    isTapPathRef.current = value;
+    setIsTapPathState(value);
+  };
 
   const updatePath = (nextPath: number[]) => {
     pathRef.current = nextPath;
@@ -49,7 +58,8 @@ export const WordHuntGrid = ({
   useEffect(() => {
     if (disabled) {
       isDraggingRef.current = false;
-      setIsKeyboardPath(false);
+      tapPressRef.current = null;
+      setIsTapPath(false);
       updatePath([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -86,6 +96,10 @@ export const WordHuntGrid = ({
     if (index === null) return;
 
     event.preventDefault();
+    if (isTapPathRef.current && pathRef.current.length > 0) {
+      tapPressRef.current = index;
+      return;
+    }
     try {
       // Keep receiving moves even if the finger/mouse leaves the grid mid-drag.
       gridRef.current?.setPointerCapture(event.pointerId);
@@ -94,7 +108,7 @@ export const WordHuntGrid = ({
     }
     isDraggingRef.current = true;
     lastPointRef.current = { x: event.clientX, y: event.clientY };
-    setIsKeyboardPath(false);
+    setIsTapPath(false);
     updatePath([index]);
   };
 
@@ -121,21 +135,39 @@ export const WordHuntGrid = ({
     isDraggingRef.current = false;
     lastPointRef.current = null;
     const finalPath = pathRef.current;
+    // A click or tap on one letter without dragging (e.g. on a touchpad) starts building a word letter by letter.
+    if (shouldSubmit && finalPath.length === 1) {
+      setIsTapPath(true);
+      return;
+    }
     updatePath([]);
     if (shouldSubmit && finalPath.length > 1) onSubmitPath(finalPath);
   };
 
-  // Keyboard / assistive-tech selection: activate letters one at a time, then submit.
-  const handleTileClick = (event: MouseEvent<HTMLButtonElement>, index: number) => {
-    // Mouse/touch input is handled by the drag handlers above. Keyboard and screen-reader activation
-    // produce clicks with no pointer type (or detail 0 in browsers without PointerEvent clicks).
-    const { pointerType } = event.nativeEvent as globalThis.PointerEvent;
-    const isPointerClick = pointerType !== undefined ? pointerType !== "" : event.detail > 0;
-    if (isPointerClick || disabled) return;
+  const handlePointerUp = () => {
+    const tapped = tapPressRef.current;
+    if (tapped !== null) {
+      tapPressRef.current = null;
+      tapTile(tapped);
+      return;
+    }
+    endDrag(true);
+  };
+
+  const handlePointerCancel = () => {
+    tapPressRef.current = null;
+    endDrag(false);
+  };
+
+  /**
+   * Adds a tapped (or keyboard-activated) letter to the word. Tapping the last letter again removes it; a letter that
+   * isn't next to the last one, or is already used, gets a hint instead.
+   */
+  const tapTile = (index: number) => {
     const current = pathRef.current;
     const last = current[current.length - 1];
 
-    setIsKeyboardPath(true);
+    setIsTapPath(true);
     if (current.length === 0) {
       updatePath([index]);
     } else if (index === last) {
@@ -149,15 +181,25 @@ export const WordHuntGrid = ({
     }
   };
 
-  const handleKeyboardSubmit = () => {
+  // Keyboard / assistive-tech selection: activate letters one at a time, then press Enter.
+  const handleTileClick = (event: MouseEvent<HTMLButtonElement>, index: number) => {
+    // Mouse/touch/pen input is handled by the pointer handlers above. Keyboard and screen-reader activation
+    // produce clicks with no pointer type (or detail 0 in browsers without PointerEvent clicks).
+    const { pointerType } = event.nativeEvent as globalThis.PointerEvent;
+    const isPointerClick = pointerType !== undefined ? pointerType !== "" : event.detail > 0;
+    if (isPointerClick || disabled) return;
+    tapTile(index);
+  };
+
+  const handleTapSubmit = () => {
     const finalPath = pathRef.current;
-    setIsKeyboardPath(false);
+    setIsTapPath(false);
     updatePath([]);
     onSubmitPath(finalPath);
   };
 
-  const handleKeyboardClear = () => {
-    setIsKeyboardPath(false);
+  const handleTapClear = () => {
+    setIsTapPath(false);
     updatePath([]);
   };
 
@@ -166,8 +208,9 @@ export const WordHuntGrid = ({
   return (
     <div className="dc-panel wh-grid-panel">
       <p id="wh-grid-instructions" className="sr-only">
-        Drag across letters that touch, including diagonally, to make words of 3 or more letters. With a keyboard, press
-        Enter on each letter in order, then choose Submit word.
+        Drag across letters that touch, including diagonally, to make words of 3 or more letters. Or tap or click each
+        letter in order, then choose Enter. With a keyboard, press Enter on each letter in order, then choose the Enter
+        button.
       </p>
       <div
         ref={gridRef}
@@ -178,8 +221,8 @@ export const WordHuntGrid = ({
         aria-describedby="wh-grid-instructions"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={() => endDrag(true)}
-        onPointerCancel={() => endDrag(false)}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
         onLostPointerCapture={() => endDrag(true)}
       >
         {tiles.map((tile, index) => {
@@ -210,12 +253,12 @@ export const WordHuntGrid = ({
         )}
       </div>
 
-      {isKeyboardPath && path.length > 0 && (
+      {isTapPath && path.length > 0 && (
         <div className="wh-keyboard-actions">
-          <button type="button" className="btn dc-btn" onClick={handleKeyboardSubmit}>
-            Submit word
+          <button type="button" className="btn dc-btn" onClick={handleTapSubmit} aria-label="Enter word">
+            Enter
           </button>
-          <button type="button" className="btn dc-btn dc-btn--outline" onClick={handleKeyboardClear}>
+          <button type="button" className="btn dc-btn dc-btn--outline" onClick={handleTapClear}>
             Clear
           </button>
         </div>

@@ -38,9 +38,9 @@ Inventory item names must be unique, so the two Podium badges are named `Timed P
 | Badge        | How to earn it                             | Status      |
 | ------------ | ------------------------------------------ | ----------- |
 | First Win    | Win your first daily word                  | Implemented |
-| Hot Streak   | Win 3 daily words in a row                 | Implemented |
-| Week Warrior | Win 7 daily words in a row                 | Implemented |
-| Month Master | Win 30 daily words in a row                | Implemented |
+| Hot Streak   | Win on 3 different days in the same week   | Implemented |
+| Week Warrior | Win at least once a week, 4 weeks in a row | Implemented |
+| Month Master | Win at least once a week, 8 weeks in a row | Implemented |
 | Hole in One  | Solve the daily word in 1 guess.           | Implemented |
 | Quick Draw   | Solve the daily word in 3 guesses or fewer | Implemented |
 | Close Call   | Win on your 6th and final guess            | Implemented |
@@ -73,11 +73,11 @@ Inventory item names must be unique, so the two Podium badges are named `Timed P
 
 ### Across modes (3)
 
-| Badge          | How to earn it                        | Status      |
-| -------------- | ------------------------------------- | ----------- |
-| All-Rounder    | Win a game in each of the three modes | Implemented |
-| Triple Threat  | Play all three modes on the same day  | Implemented |
-| Daily Devotion | Play any mode 7 days in a row         | Implemented |
+| Badge          | How to earn it                                                                 | Status      |
+| -------------- | ------------------------------------------------------------------------------ | ----------- |
+| All-Rounder    | Win a game in each of the three modes                                          | Implemented |
+| Triple Threat  | Play all three modes on the same day                                           | Implemented |
+| Daily Devotion | Play any mode on 3 different days in the same week (Word Hunt games count too) | Implemented |
 
 ## Future Versions
 
@@ -196,15 +196,20 @@ Visitor data is stored under the per-world key `${urlSlug}-${sceneDropId}`. Word
       stats: {
         gamesPlayed: number,
         gamesWon: number,
-        currentStreak: number,
-        maxStreak: number,
         lastWonDate: string | null,
         guessDistribution: number[],
+        weekStreak: { current: number, best: number, lastWeek: number | null }, // weeks in a row with a daily win
+        winDays: { week: number, days: number[] } | null,                       // this week's days with a daily win
       },
     },
+    activity: { week: number, days: number[] }, // days this week with a finished game in any mode (shared with Word Hunt)
     wordhunt: { /* owned by Word Hunt, never modified by WordQuest */ },
   }
 }
 ```
+
+Weeks run Monday–Sunday by the puzzle's UTC date (`week = floor((daysSince1970 + 3) / 7)`, see `shared/weeks.ts`), because worlds close on weekends and some classes meet only a few days a week. A win in the same week changes nothing, a win the next week adds one, and a whole week without a win starts over (the stats modal shows 0 once that happens). Losses don't break the streak. Stats saved with the older day-in-a-row `currentStreak`/`maxStreak` are converted when loaded: the last win's week becomes a one-week streak. Badges already earned stay in the player's inventory.
+
+Only today's puzzle and today's challenge runs are kept: a new day's puzzle replaces the old one (guesses included), and runs from earlier days are cleared in the same write, so nothing grows from day to day.
 
 Challenge runs have a status of `"playing" | "complete" | "failed" | "timeout"`.

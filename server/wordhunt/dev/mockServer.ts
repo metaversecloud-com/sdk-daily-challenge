@@ -74,7 +74,9 @@ const allStats = new Map<string, WordHuntStats>();
 const recordFinish = (visitorId: string, game: WordHuntGame) => {
   const before = allStats.get(visitorId);
   const isGolden = getGameMode(game) === "golden";
-  const after = isGolden ? recordFinishedGoldenGame(before, game) : recordFinishedGame(before, game);
+  const after = isGolden
+    ? recordFinishedGoldenGame(before, game)
+    : recordFinishedGame(before, game, getWordOfTheDay(game.board.date, "classic")?.word);
   // CROWN! (classic only): this game's score tops today's classic leaderboard.
   const top = getLeaderboard(visitorId, "classic").entries[0];
   if (!isGolden && game.board.date === getBoardDate() && game.score > 0 && top && game.score >= top.score) {
@@ -330,8 +332,14 @@ const server = http.createServer((req, res) => {
         let newBadges: string[] = [];
         if (!game.endedAt) {
           const now = Date.now();
+          const isQuit = now < game.endsAt - 2000;
+          // Like the real server: leaving early before finding a word deletes the game so it can be started again.
+          if (isQuit && game.foundWords.length === 0) {
+            games.delete(getGameKey(visitorId, mode));
+            return ok({ board, game: null, mode, modes: getModes(visitorId) });
+          }
           game.endedAt = Math.min(now, game.endsAt);
-          game.endReason = now >= game.endsAt - 2000 ? "timeout" : "quit";
+          game.endReason = isQuit ? "quit" : "timeout";
           recordScore(visitorId, displayName, game);
           newBadges = recordFinish(visitorId, game);
           recordFinishAnalytics(game);

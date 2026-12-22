@@ -25,17 +25,17 @@ const item = (
 });
 
 export const MOCK_WORD_HUNT_BADGE_ITEMS = [
-  item("7-Day Streak", "streak-7-day", "Play Word Hunt 7 days in a row.", "play", 27, 7),
-  item("Amateur Hunter", "amateur-hunter", "Play Word Hunt for the first time.", "play", 28, 1),
-  item("Novice Hunter", "novice-hunter", "Play 5 Word Hunt games.", "play", 29, 5),
-  item("Seasoned Hunter", "seasoned-hunter", "Play 20 Word Hunt games.", "play", 30, 20),
+  item("4-Week Streak", "streak-4-week", "Play Word Hunt at least once a week, 4 weeks in a row.", "play", 27, 4),
+  item("Rookie Sleuth", "rookie-sleuth", "Play Word Hunt for the first time.", "play", 28, 1),
+  item("Junior Sleuth", "junior-sleuth", "Play 5 Word Hunt games.", "play", 29, 5),
+  item("Seasoned Sleuth", "seasoned-sleuth", "Play 20 Word Hunt games.", "play", 30, 20),
   item("5K Scorer", "score-5k", "Earn 5,000 points in one game.", "score", 31, 5000),
   item("10K Scorer", "score-10k", "Earn 10,000 points in one game.", "score", 32, 10000),
   item("15K Scorer", "score-15k", "Earn 15,000 points in one game.", "score", 33, 15000),
   item("20K Scorer", "score-20k", "Earn 20,000 points in one game.", "score", 34, 20000),
   item("100K Hoarder", "score-100k-total", "Earn 100,000 points across all your games.", "score", 35, 100000),
-  item("Topia Finder", "found-topia", 'Find the word "Topia".', "special", 36),
-  item("Big Word Hunter", "long-word", "Find a word with 7 or more letters.", "special", 37),
+  item("Treasure Finder", "treasure-finder", "Find the word of the day during your game.", "special", 36),
+  item("Big Word Catcher", "big-word-catcher", "Find a word with 7 or more letters.", "special", 37),
   item("CROWN!", "crown", "Finish a game at the top of the daily leaderboard.", "special", 38),
   item(
     "Gold Rush!",

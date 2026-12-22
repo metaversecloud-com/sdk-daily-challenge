@@ -17,7 +17,7 @@ export const WordQuestLeaderboard = () => {
   return (
     <section className="wq-leaderboard" aria-labelledby="leaderboard-heading">
       <h3 className="h4" id="leaderboard-heading">
-        Leaderboard
+        Leaderboard · All time
       </h3>
 
       {failed && (
@@ -39,7 +39,7 @@ export const WordQuestLeaderboard = () => {
 
       {rows && rows.length > 0 && (
         <table>
-          <caption className="sr-only">Players ranked by words solved, then average guesses</caption>
+          <caption className="sr-only">All-time players ranked by words solved, then average guesses</caption>
           <thead>
             <tr>
               <th scope="col">Player</th>

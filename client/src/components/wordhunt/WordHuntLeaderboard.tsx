@@ -46,7 +46,7 @@ export const WordHuntLeaderboard = ({ refreshKey, mode = "classic" }: WordHuntLe
   return (
     <section className="dc-panel" aria-labelledby="wh-leaderboard-heading">
       <h2 id="wh-leaderboard-heading" className="h4 mb-2">
-        {mode === "golden" ? "Today's Golden Leaderboard" : "Today's Leaderboard"}
+        {mode === "golden" ? "Golden Leaderboard" : "Leaderboard"} · Today
       </h2>
 
       {hasError ? (

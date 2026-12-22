@@ -147,10 +147,6 @@
   color: var(--dc-navy);
   border-radius: var(--dc-radius-panel);
 }
-.wq-modal-back {
-  width: 100%;
-}
-
 .wq-stats {
   width: 100%;
   max-width: 20rem;
@@ -450,11 +446,6 @@
 /* Stats popup: tabs and layout */
 .wq-modal .dc-tabs {
   align-self: stretch;
-}
-.wq-modal .wq-modal-back {
-  box-sizing: border-box;
-  align-self: stretch;
-  width: 100%;
 }
 
 /* The four stat columns share the width evenly and the labels can wrap */

@@ -1,11 +1,13 @@
 import { KeyboardEvent, useEffect, useRef } from "react";
 
 interface WordHuntExitModalProps {
+  /** Whether the player has found any words. A game left before finding one doesn't count, so it can be played again. */
+  hasWords: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }
 
-export const WordHuntExitModal = ({ onConfirm, onClose }: WordHuntExitModalProps) => {
+export const WordHuntExitModal = ({ hasWords, onConfirm, onClose }: WordHuntExitModalProps) => {
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const confirmButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -42,7 +44,9 @@ export const WordHuntExitModal = ({ onConfirm, onClose }: WordHuntExitModalProps
           End game early?
         </h2>
         <p className="p2" id="wh-exit-message">
-          You'll keep the points and words you've found so far.
+          {hasWords
+            ? "You'll keep the points and words you've found so far."
+            : "You haven't found any words yet, so this game won't count. You can start again later today."}
         </p>
         <div className="actions">
           <button ref={cancelButtonRef} type="button" className="btn dc-btn dc-btn--outline" onClick={onClose}>

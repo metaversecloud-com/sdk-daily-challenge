@@ -2,6 +2,7 @@ import { Request } from "express";
 import { getCredentials } from "@utils/index.js";
 import {
   CHALLENGE_MODES,
+  getChallengeKey,
   getTodaysPuzzle,
   getWordQuestPath,
   getWordQuestVisitorData,
@@ -11,6 +12,7 @@ import { getTodayDateString } from "./pickDailyWord.js";
 import { finalizeIfExpired, getTodaysRun, parseChallengeMode, toChallengeView } from "./challenge/challenge.js";
 import { finishRun } from "./challenge/finishRun.js";
 import { buildBadgeData } from "./badges/grantBadges.js";
+import { toStatsView } from "./stats.js";
 import type {
   BadgeData,
   ChallengeGameState,
@@ -32,27 +34,42 @@ export const getWordQuestGameState = async (
 ): Promise<WordQuestPageState | ChallengeGameState> => {
   const mode = parseChallengeMode(query.mode);
   if (mode) {
-    const { visitor, challenge } = await getWordQuestVisitorData(credentials);
+    const { visitor, challenge, activity } = await getWordQuestVisitorData(credentials);
     const run = getTodaysRun(challenge, mode, getTodayDateString());
-    const badgeData = run && finalizeIfExpired(run) ? await finishRun({ credentials, visitor, run }) : {};
+    const badgeData = run && finalizeIfExpired(run) ? await finishRun({ credentials, visitor, run, activity }) : {};
     return { ...toChallengeView(mode, run), ...badgeData };
   }
 
-  const { visitor, stored, challenge, isAdmin, ownedBadges } = await getWordQuestVisitorData(credentials, {
+  const { visitor, stored, challenge, activity, isAdmin, ownedBadges } = await getWordQuestVisitorData(credentials, {
     withDetails: true,
     includeInventory: true,
   });
+  const today = getTodayDateString();
   const { puzzle, isNew } = await getTodaysPuzzle(credentials, stored);
-  // Saved right away so the word can't change if an admin uploads a new answer list later today
-  if (isNew) await visitor.updateDataObject({ [getWordQuestPath(credentials)]: puzzle }, {});
+  // Challenge runs from earlier days are never shown again, so they're cleared rather than kept (with all their
+  // guesses) on the data object.
+  const staleRuns = CHALLENGE_MODES.filter((challengeMode) => {
+    const run = challenge[challengeMode];
+    return run && run.date !== today;
+  });
+  // A new puzzle is saved right away so the word can't change if an admin uploads a new answer list later today. One
+  // write, at most once a day.
+  if (isNew || staleRuns.length) {
+    await visitor.updateDataObject(
+      {
+        ...(isNew && { [getWordQuestPath(credentials)]: puzzle }),
+        ...Object.fromEntries(staleRuns.map((challengeMode) => [getChallengeKey(credentials, challengeMode), ""])),
+      },
+      {},
+    );
+  }
 
   // Runs whose clock ran out are finished one at a time; the last one's badge data is the most up to date.
-  const today = getTodayDateString();
   let finishedBadgeData: BadgeData | undefined;
   const runs = {} as Record<ChallengeMode, ReturnType<typeof getTodaysRun>>;
   for (const challengeMode of CHALLENGE_MODES) {
     const run = getTodaysRun(challenge, challengeMode, today);
-    if (run && finalizeIfExpired(run)) finishedBadgeData = await finishRun({ credentials, visitor, run });
+    if (run && finalizeIfExpired(run)) finishedBadgeData = await finishRun({ credentials, visitor, run, activity });
     runs[challengeMode] = run;
   }
   const serverTime = Date.now();
@@ -68,7 +85,7 @@ export const getWordQuestGameState = async (
     status: puzzle.status,
     maxGuesses: MAX_GUESSES,
     wordLength: WORD_LENGTH,
-    stats: puzzle.stats,
+    stats: toStatsView(puzzle.stats, today),
     isAdmin,
     ...(finishedBadgeData ?? (await buildBadgeData(credentials, ownedBadges, query.forceRefreshInventory === "true"))),
     // Only reveal the answer once the game is over

@@ -38,7 +38,7 @@ export const WordQuestChallengeLeaderboard = ({ mode, refreshKey, showHeading = 
   return (
     <section className="wq-challenge-leaderboard" aria-labelledby={headingId}>
       <h3 className={showHeading ? "h4" : "sr-only"} id={headingId}>
-        Best runs
+        Best runs · All time
       </h3>
 
       {failed && <p className="p3">Could not load the leaderboard.</p>}
@@ -46,7 +46,7 @@ export const WordQuestChallengeLeaderboard = ({ mode, refreshKey, showHeading = 
 
       {!failed && rows && rows.length > 0 && (
         <table className="wq-lb-table">
-          <caption className="sr-only">Best {mode === "timed" ? "timed" : "one shot"} runs</caption>
+          <caption className="sr-only">All-time best {mode === "timed" ? "timed" : "one shot"} runs</caption>
           <thead>
             <tr>
               <th scope="col">#</th>
