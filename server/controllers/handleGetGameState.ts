@@ -1,59 +1,36 @@
 import { Request, Response } from "express";
-import { errorHandler, getCredentials, getDroppedAsset, getVisitor, World } from "@utils/index.js";
-import axios from "axios";
+import { errorHandler, getCredentials } from "@utils/index.js";
+import { getWordHuntGameState } from "../wordhunt/utils/getWordHuntGameState.js";
+import { getWordQuestGameState } from "../wordquest/utils/getWordQuestGameState.js";
 
+type Credentials = ReturnType<typeof getCredentials>;
+
+// One utility per challenge. Each loads only what that challenge needs and returns its state (including isAdmin).
+const challengeUtilities: Record<string, (credentials: Credentials, query: Request["query"]) => Promise<object>> = {
+  wordhunt: getWordHuntGameState,
+  wordquest: getWordQuestGameState,
+};
+
+/**
+ * GET /game-state?game=wordhunt|wordquest: the state a game needs when its page opens.
+ * Defaults to wordhunt so the existing Word Hunt client keeps working unchanged.
+ */
 export const handleGetGameState = async (req: Request, res: Response) => {
   try {
     const credentials = getCredentials(req.query);
-    const { assetId, displayName, interactiveNonce, interactivePublicKey, profileId, urlSlug, visitorId } = credentials;
 
-    const droppedAsset = await getDroppedAsset(credentials);
-
-    const world = World.create(urlSlug, { credentials });
-    world.triggerParticle({ name: "Sparkle", duration: 3, position: droppedAsset.position }).catch((error: any) =>
-      errorHandler({
-        error,
-        functionName: "handleGetGameState",
-        message: "Error triggering particle effects",
-      }),
-    );
-
-    const { visitor } = await getVisitor(credentials, true);
-    const { isAdmin } = visitor;
-
-    try {
-      await axios.post(
-        `${process.env.LEADERBOARD_BASE_URL || "http://v2lboard0-prod-topia.topia-rtsdk.com"}/api/dropped-asset/increment-player-stats?assetId=${assetId}&displayName=${displayName}&interactiveNonce=${interactiveNonce}&interactivePublicKey=${interactivePublicKey}&profileId=${profileId}&urlSlug=${urlSlug}&visitorId=${visitorId}`,
-        {
-          publicKey: interactivePublicKey,
-          secret: process.env.INTERACTIVE_SECRET,
-          profileId,
-          displayName,
-          incrementBy: 1,
-        },
-      );
-    } catch (error) {
-      errorHandler({
-        error,
-        functionName: "handleGetGameState",
-        message: "Error posting player stats to Leaderboard",
-      });
+    const game = typeof req.query.game === "string" ? req.query.game : "wordhunt";
+    if (!Object.hasOwn(challengeUtilities, game)) {
+      return res.status(400).json({ success: false, error: "Unknown game." });
     }
 
-    await world.fireToast({ title: "Nice Work!", text: "You've successfully completed the task!" }).catch((error) =>
-      errorHandler({
-        error,
-        functionName: "handleGetGameState",
-        message: "Error firing toast in world",
-      }),
-    );
-
-    return res.json({ droppedAsset, isAdmin, success: true });
+    const data = await challengeUtilities[game](credentials, req.query);
+    return res.json({ success: true, data });
   } catch (error) {
     return errorHandler({
       error,
-      functionName: "getDroppedAssetDetails",
-      message: "Error getting dropped asset instance and data object",
+      functionName: "handleGetGameState",
+      message: "Error getting game state",
       req,
       res,
     });

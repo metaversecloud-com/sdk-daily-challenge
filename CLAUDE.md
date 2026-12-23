@@ -13,23 +13,25 @@
 ## Read these before making any change
 
 1. **[`.ai/rules.md`](.ai/rules.md)** — architecture, SDK usage policy, shared types, data-object pattern, `getVisitor` utility, real-time updates (SSE), response schema, testing, workflow, deliverable format, definition of done. **Read this first.**
-2. **[`.ai/sdk-fundamentals.md`](.ai/sdk-fundamentals.md)** — protocol-level reference: Interactive Keys, JWT signing, iframes vs webhooks, session credentials, dropped-asset operations, backend validation. Read once early; come back when something is unclear about *why* the SDK works the way it does.
+2. **[`.ai/sdk-fundamentals.md`](.ai/sdk-fundamentals.md)** — protocol-level reference: Interactive Keys, JWT signing, iframes vs webhooks, session credentials, dropped-asset operations, backend validation. Read once early; come back when something is unclear about _why_ the SDK works the way it does.
 3. **[`.ai/style-guide.md`](.ai/style-guide.md)** — CSS cascade-layer setup (`index.css` / `index.html` / `tailwind.config.js`), SDK class catalog, custom CSS conventions, component structure pattern, checklists.
 4. **[`.ai/accessibility.md`](.ai/accessibility.md)** — WCAG 2.1 AA patterns required for every UI change: semantic elements, icon-button labeling, form labels, modal dialog contract, focus management, contrast, motion, testing flow.
 5. **[`.ai/examples/`](.ai/examples/)** — specific patterns: badges, inventory cache, dropped assets, data-object scoping, locking, leaderboards, world activity, visitor interactions, analytics tracking, etc.
 6. **[`.ai/templates/plan.md`](.ai/templates/plan.md)** — finalization checklist when wrapping up an app.
 
-## Protected files — never modify without explicit permission
+## Standard files & patterns — reuse them, keep their contracts
 
-These are surfaced here because they're agent-blocking; the full rationale is in `.ai/rules.md`.
+These are shared building blocks across every SDK app. They are **not locked** — change them when an app needs it — but keep each one's contract and never replace it with a parallel mechanism. Edit them with care: additive changes (a new route, a restyled header) are expected, but their core behavior stays the same. Full table (contract + expected changes) in `.ai/rules.md` → `STANDARD FILES & PATTERNS`.
 
-- `client/App.tsx`
-- `client/src/components/PageContainer.tsx`
-- `client/backendAPI.ts`
-- `client/setErrorMessage.ts`
-- `server/getCredentials.ts`
+- `client/src/App.tsx` — interactive params + `backendAPI` setup + `<Routes>`. Add one route per drawer.
+- `client/src/components/PageContainer.tsx` / `AdminIconButton.tsx` / `AdminView.tsx` — page shell + the standard admin toggle; `AdminView`'s body is app-specific.
+- `client/src/utils/backendAPI.ts` — all client → server calls; injects credentials.
+- `client/src/utils/setErrorMessage.ts` — errors into GlobalContext.
+- `server/utils/getCredentials.ts`, `server/utils/errorHandler.ts` — credential validation and standardized errors.
 
 `client/topiaInit.ts` must exist; its exports may be adjusted.
+
+**Routing:** each clickable world asset opens its own path route (`/` for the key asset, `/fort`, `/trophy`, …) declared in `App.tsx` — never `?view=` search params or `uniqueName` switching. See `.ai/examples/routing.md`.
 
 ## Workflow (one-liner)
 

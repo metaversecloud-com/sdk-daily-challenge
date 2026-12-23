@@ -401,11 +401,11 @@ Trigger a particle effect attached to a visitor's avatar. Unlike `world.triggerP
 
 ### When to Use Visitor vs World Particles
 
-| Use `visitor.triggerParticle` | Use `world.triggerParticle` |
-| ----------------------------- | --------------------------- |
-| Effect should follow the visitor's avatar | Effect at a fixed world position |
-| No position available (e.g., bulk operations) | Effect at a dropped asset's location |
-| Player-centric feedback (power-ups, drops) | Location-centric feedback (item collection, explosions) |
+| Use `visitor.triggerParticle`                 | Use `world.triggerParticle`                             |
+| --------------------------------------------- | ------------------------------------------------------- |
+| Effect should follow the visitor's avatar     | Effect at a fixed world position                        |
+| No position available (e.g., bulk operations) | Effect at a dropped asset's location                    |
+| Player-centric feedback (power-ups, drops)    | Location-centric feedback (item collection, explosions) |
 
 ### Basic Visitor Particle
 
@@ -487,9 +487,7 @@ visitor.triggerParticle({ name: "smoke_puff", duration: 2 }).catch(() => {});
 // Stars on the visitor when they level up
 visitor.triggerParticle({ name: "stars_1", duration: 3 }).catch(() => {});
 
-visitor
-  .fireToast({ groupId: "levelUp", title: "Level Up!", text: `You reached level ${newLevel}!` })
-  .catch(() => {});
+visitor.fireToast({ groupId: "levelUp", title: "Level Up!", text: `You reached level ${newLevel}!` }).catch(() => {});
 ```
 
 #### Achievement Earned
@@ -589,12 +587,12 @@ await Promise.all([
 
 ## SDK Method Reference
 
-| Method                                                                    | Purpose               | Fire-and-Forget? |
-| ------------------------------------------------------------------------- | --------------------- | ---------------- |
-| `visitor.fireToast({ groupId, title, text })`                             | Display notification      | Yes              |
-| `visitor.moveVisitor({ x, y, shouldTeleportVisitor })`                    | Move/teleport visitor     | No (await)       |
-| `visitor.closeIframe(droppedAssetId)`                                     | Close UI panel            | Yes              |
-| `visitor.openIframe({ droppedAssetId, link, shouldOpenInDrawer, title })` | Open UI panel             | No (await)       |
-| `visitor.triggerParticle({ name, duration })`                              | Particle at visitor avatar | Yes              |
+| Method                                                                    | Purpose                    | Fire-and-Forget? |
+| ------------------------------------------------------------------------- | -------------------------- | ---------------- |
+| `visitor.fireToast({ groupId, title, text })`                             | Display notification       | Yes              |
+| `visitor.moveVisitor({ x, y, shouldTeleportVisitor })`                    | Move/teleport visitor      | No (await)       |
+| `visitor.closeIframe(droppedAssetId)`                                     | Close UI panel             | Yes              |
+| `visitor.openIframe({ droppedAssetId, link, shouldOpenInDrawer, title })` | Open UI panel              | No (await)       |
+| `visitor.triggerParticle({ name, duration })`                             | Particle at visitor avatar | Yes              |
 
 **Fire-and-Forget**: Use `.catch()` without `await` - errors logged but don't block execution.

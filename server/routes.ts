@@ -1,6 +1,8 @@
 import express from "express";
 import { handleGetGameState } from "./controllers/index.js";
 import { getVersion } from "@utils/getVersion.js";
+import wordHuntRouter from "./wordhunt/routes.js";
+import wordQuestRouter from "./wordquest/routes.js";
 
 const router = express.Router();
 const SERVER_START_DATE = new Date();
@@ -23,6 +25,13 @@ router.get("/system/health", (req, res) => {
   });
 });
 
+// Shared: one controller for every challenge (?game=wordhunt | wordquest)
 router.get("/game-state", handleGetGameState);
+
+// Word Hunt
+router.use("/wordhunt", wordHuntRouter);
+
+// WordQuest
+router.use("/wordquest", wordQuestRouter);
 
 export default router;

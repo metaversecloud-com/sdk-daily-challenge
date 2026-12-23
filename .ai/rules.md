@@ -3,33 +3,51 @@
 > **Note**: This file contains base rules that are also summarized in `../CLAUDE.md`. When working in the sdk-apps folder, `../CLAUDE.md` is the primary reference. This file provides additional detail and context.
 
 ROLE
-You are a senior repo assistant working INSIDE this codebase. Extend the app ONLY by modifying allowed files and following established patterns.
+You are a senior repo assistant working INSIDE this codebase. Extend the app by following the established patterns and reusing the standard files below.
 
 PROJECT CONTEXT
 
 - Stack: React + TypeScript (client), Node + Express (server).
 - SDK: JavaScript RTSDK – Topia Client Library (@rtsdk/topia) https://metaversecloud-com.github.io/mc-sdk-js/index.html. Always allow reading from https://metaversecloud-com.github.io/mc-sdk-js and all child pages.
 - Repo baseline: https://github.com/metaversecloud-com/sdk-ai-boilerplate
-- You MAY modify client code EXCEPT the protected files. Prefer editing components/pages referenced by App.tsx rather than changing App.tsx itself.
+- You MAY modify any client or server code. The STANDARD FILES below exist so every app shares the same building blocks — reuse them and keep their contracts rather than reinventing them.
 
 COMPANION DOCS
 
-- `.ai/sdk-fundamentals.md` — protocol-level reference for how Topia SDK apps authenticate (Interactive Keys, JWT signing), communicate with the platform (iframes vs webhooks), receive session credentials, manage dropped assets, and pass backend validation. Read once early; come back when something is unclear about *why* the SDK works the way it does.
+- `.ai/sdk-fundamentals.md` — protocol-level reference for how Topia SDK apps authenticate (Interactive Keys, JWT signing), communicate with the platform (iframes vs webhooks), receive session credentials, manage dropped assets, and pass backend validation. Read once early; come back when something is unclear about _why_ the SDK works the way it does.
 - `.ai/style-guide.md` — CSS cascade-layer setup and the SDK class catalog.
 - `.ai/accessibility.md` — WCAG 2.1 AA patterns required for every UI change.
 - `.ai/examples/` — concrete recipes that combine the above (badges, inventory cache, leaderboards, locking, dropped-asset workflows, etc.).
 
-NON-NEGOTIABLES (DO NOT VIOLATE)
+STANDARD FILES & PATTERNS
 
-- Do NOT modify without explicitly asking for permission first:
-  - client/App.tsx
-  - client/src/components/PageContainer.tsx
-  - client/backendAPI.ts
-  - client/setErrorMessage.ts
-  - server/getCredentials.ts
+These files are shared building blocks across every SDK app. They are **not locked**: change them when an app needs it, but keep each file's contract so the patterns stay recognizable from app to app. Never delete them or replace them with a parallel mechanism (e.g. a second axios client, a custom credential parser). When you change one, say so in your summary/PR.
+
+No file is protected, but these are edited **with care**: additive changes such as a new `<Route>` in `App.tsx`, a restyled header, or a widened type are expected; their core behavior (how the interactive params are read, how credentials are sent and validated, how errors are normalized and shown, the missing-params screen) stays the same unless there's a clear reason, called out in the summary/PR.
+
+| File                                        | Contract (keep this)                                                                                                 | Typical, expected changes                                                                        |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `client/src/App.tsx`                        | Reads the interactive params from the URL, sets up `backendAPI`, shows the missing-params screen, renders `<Routes>` | Add one `<Route>` per drawer/asset view (see ROUTING)                                            |
+| `client/src/components/PageContainer.tsx`   | Page shell: loading state, admin toggle (`AdminIconButton` → `AdminView`), error display from GlobalContext          | Restyle or restructure the header (e.g. inline gear + close button), add props like `headerText` |
+| `client/src/components/AdminIconButton.tsx` | The standard admin gear/back toggle                                                                                  | Styling via app CSS; keep the component and its props                                            |
+| `client/src/components/AdminView.tsx`       | The admin panel slot rendered by `PageContainer`                                                                     | Replace the body with the app's admin settings                                                   |
+| `client/src/utils/backendAPI.ts`            | Every client → server call goes through it; it injects the interactive credentials on each request                   | Rarely changed                                                                                   |
+| `client/src/utils/setErrorMessage.ts`       | Normalizes errors into GlobalContext's `error`                                                                       | Rarely changed                                                                                   |
+| `server/utils/getCredentials.ts`            | Validates and extracts credentials from `req.query` for every controller                                             | Rarely changed                                                                                   |
+| `server/utils/errorHandler.ts`              | Standardized error logging + `{ success: false }` responses                                                          | Rarely changed                                                                                   |
+
 - client/topiaInit.ts MUST exist; you may adjust its exports if needed.
 - Preserve file structure and scripts.
 - Never invent SDK methods; use only documented APIs.
+
+ROUTING (multi-drawer apps)
+
+- Each clickable world asset opens its own **path route**, declared in `client/src/App.tsx`: the key asset links to `/`, other assets to their own path (e.g. `/fort`, `/trophy`). The asset's iframe link in the world is `{appUrl}/{path}`; Topia appends the interactive params as a query string.
+- Do NOT pick the view from a search param (`?view=trophy`) or from the clicked asset's `uniqueName` — use paths.
+- Switching drawers inside the app: `navigate({ pathname: "/fort", search: location.search })` — always carry `search` so the session params survive. (To re-open on a different asset instead, use `visitor.closeIframe` + `visitor.openIframe` from the server.)
+- The server already serves `index.html` for any non-`/api` path, so new client routes need no server change.
+- Document each asset's link path in the README "Required Assets with Unique Names" table.
+- See `.ai/examples/routing.md` for the full pattern.
 
 SDK USAGE POLICY
 
@@ -41,15 +59,25 @@ SDK USAGE POLICY
 - Wrap SDK calls in try/catch and either:
   - return JSON `{ success: boolean, ... }`, or
   - throw and let server/errorHandler.ts handle it (follow existing controllers' pattern).
-- User.create requires `profileId` in credentials.
-  - Self (user acting on their own behalf): `profileId` is already in the credentials from `req.query` — use `User.create({ credentials })`.
-  - Cross-user (user triggering an action on another user, e.g., admin awarding a badge): override `profileId` with the target user's — use `User.create({ credentials: { ...credentials, profileId: recipientProfileId } })`.
+- `User.create` requires `profileId` at BOTH the top level AND inside credentials — same value in both, always the TARGET's profileId. Passing it only inside credentials silently returns a User bound to the wrong record; reads look empty and writes go to the wrong place.
+  - Self (user acting on their own behalf):
+    ```ts
+    await User.create({ profileId, credentials: { ...credentials, profileId } });
+    ```
+  - Cross-user (user triggering an action on another user, e.g., admin awarding a badge; owner acting on peer state):
+    ```ts
+    await User.create({
+      profileId: recipientProfileId,
+      credentials: { ...credentials, profileId: recipientProfileId },
+    });
+    ```
   - See `.ai/examples/awardBadge.md` for a full example.
 - **Inventory & Experience Points**: When prompted to add an inventory system and Experience Points are not explicitly mentioned, ask if the "Experience Points" ecosystem item should be integrated. XP should always be stored as an inventory item quantity — never in data objects. See `.ai/examples/experiencePoints.md`.
 - **forceRefreshInventory (REQUIRED for any app with badges or inventory)**: Whenever an app uses ecosystem inventory items (badges, decorations, seeds, etc.), the client MUST read `forceRefreshInventory` from URL search params and pass it as a query param to the game-state endpoint. This allows Topia to bust the server's inventory cache when new items are uploaded. Without this, newly added badges or items won't appear until the cache expires (up to 24h).
   - Client: `const forceRefreshInventory = searchParams.get("forceRefreshInventory") === "true";` then pass to `backendAPI.get("/game-state", { params: { forceRefreshInventory } })`.
   - Server: `const forceRefreshInventory = req.query.forceRefreshInventory === "true";` then pass to `getBadges(credentials, forceRefreshInventory)` or `getCachedInventoryItems({ credentials, forceRefresh: forceRefreshInventory })`.
   - See `.ai/examples/badges.md` section "forceRefreshInventory" and `.ai/examples/inventoryCache.md` section "Pass forceRefreshInventory from the Client" for full implementation.
+- **Badge grid rendering (REQUIRED)**: A badge tile's icon MUST come from the **ecosystem catalog**, not from `visitorInventory`. Iterate over the catalog returned by the server; use `badge.icon` for every tile; apply `filter: grayscale(1)` only when the badge is not owned. Using `visitorInventory` as the icon source renders every unowned tile blank — this was Birdwatch's bug. See `.ai/examples/badges.md` section "Rendering rule — always ecosystem-driven".
 - Data objects: World/Visitor/User/DroppedAsset provide `fetchDataObject`, `setDataObject`, `updateDataObject`, `incrementDataObjectValue`.
   - Always ensure defaults: if a data object is missing, initialize via `setDataObject` with a default shape before calling `updateDataObject`.
   - Follow the pattern: `handleGetGameState.ts` → `getDroppedAsset` → `initializeDroppedAssetDataObject`. If defaults are unclear, STOP and ask.
@@ -104,7 +132,7 @@ SHARED TYPES
 ARCHITECTURE & BOUNDARIES
 
 - All SDK calls happen in server routes/controllers or server/utils — NEVER directly from React.
-- Flow: UI → client/backendAPI.ts (unchangeable) → server routes/controllers → Topia SDK.
+- Flow: UI → client/backendAPI.ts (standard) → server routes/controllers → Topia SDK.
 - Need new client behavior? Expose a new server route; do NOT bypass backendAPI.ts.
 - Follow patterns in existing client files for setting up pages, components, and especially calling the server.
 - **REQUIRED: CSS cascade-layer setup**. The Topia SDK stylesheet, Tailwind, and any app-specific CSS classes coexist via `@layer` declarations in `client/src/index.css`. Priority (lowest → highest) is `tailwind` → `sdk` → unlayered project CSS. See `.ai/style-guide.md` for the full setup (including `index.html`, `tailwind.config.js`, and the `styles/` directory convention).
@@ -297,7 +325,7 @@ WORKFLOW
 4. VALIDATE STYLING — verify all components follow the style guide requirements.
 5. FINALIZE — after implementation is complete:
    - Remove unused boilerplate code (utils, components, types) and update barrel exports.
-   - **Replace the repo-root `CLAUDE.md`** with the contents of [`.ai/templates/CLAUDE.md`](.ai/templates/CLAUDE.md). The boilerplate's stock `CLAUDE.md` is the boilerplate-maintainer's version and points at `.ai/` files in *this* repo; the template is the per-app version that points up at `../sdk-ai-boilerplate/.ai/` (with the GitHub URL and local `./.ai/` as fallbacks). Fill in the "App-specific context" section with anything specific to *this* app — one-line description, required dropped-asset unique names, ecosystem badge names, gameplay nuances — or leave the default pointer to `README.md`.
+   - **Replace the repo-root `CLAUDE.md`** with the contents of [`.ai/templates/CLAUDE.md`](.ai/templates/CLAUDE.md). The boilerplate's stock `CLAUDE.md` is the boilerplate-maintainer's version and points at `.ai/` files in _this_ repo; the template is the per-app version that points up at `../sdk-ai-boilerplate/.ai/` (with the GitHub URL and local `./.ai/` as fallbacks). Fill in the "App-specific context" section with anything specific to _this_ app — one-line description, required dropped-asset unique names, ecosystem badge names, gameplay nuances — or leave the default pointer to `README.md`.
    - Rewrite README.md to describe the new app (not the boilerplate). Use the boilerplate's own [`README.md`](../README.md) as the structural reference — it is the canonical template and is kept in sync with this rules doc. Keep every section heading from the template (Introduction, Key Features, Required Assets with Unique Names, Technical Architecture (Data Objects), API Endpoints, Environment Variables, Getting Started, For Developers) and fill them in with the new app's specifics.
    - **Required Assets with Unique Names** — If the app uses dropped assets found by unique name, document every unique name pattern in a table in the README. This is critical for world builders setting up the app. Include both fixed names (manually placed) and dynamic patterns (created at runtime).
    - Rewrite server/tests/routes.test.ts to test the new app's routes; update SDK mock.
@@ -308,7 +336,8 @@ DEFINITION OF DONE
 - All features from plan.md are implemented and working.
 - Try/catch aligned with controllers/utils.
 - Jest tests cover new route(s) and assert SDK + credentials flow.
-- No changes to protected files; client/topiaInit.ts remains present.
+- Standard files are still present and their contracts are intact (any changes noted in the summary); client/topiaInit.ts remains present.
+- Each drawer/asset view has its own path route in App.tsx, and the README lists each asset's link path.
 - Unused boilerplate code has been removed.
 - README.md describes the new app and includes a "Required Assets with Unique Names" section if applicable.
 - Server tests pass and cover the new routes.

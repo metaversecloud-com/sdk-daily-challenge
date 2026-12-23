@@ -1,0 +1,547 @@
+/*
+ * Word Hunt styles. Colors follow the Word Hunt design mock (light-blue page,
+ * cream panels, navy text, yellow selected tiles). Tokens live in tokens.css.
+ */
+
+/* ---------- Screen ---------- */
+
+/* Word Hunt's route wrapper (App.tsx); PageContainer inside it handles padding, the logo, and admin tools. */
+.dc-screen.wh-screen {
+  min-height: 100vh;
+  background: var(--dc-bg);
+  color: var(--dc-navy);
+  font-family: var(--dc-font);
+}
+
+.wh-screen h1,
+.wh-screen h2,
+.wh-screen h3,
+.wh-screen h4,
+.wh-screen p,
+.wh-screen li {
+  color: var(--dc-navy);
+  font-family: var(--dc-font);
+}
+
+/* ---------- Panels ---------- */
+
+.wh-grid-panel {
+  padding: 10px;
+}
+
+/* ---------- Header ---------- */
+
+.wh-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.wh-timer {
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
+.wh-timer--low {
+  color: var(--dc-error);
+}
+
+.wh-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  font-size: 22px;
+  font-weight: 800;
+  margin-bottom: 14px;
+}
+
+.wh-score-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.wh-tile:focus-visible .wh-tile-face {
+  outline: 3px solid var(--dc-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Grid ---------- */
+
+.wh-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--wh-grid-size), 1fr);
+  aspect-ratio: 1;
+  /* Shrink the board on short screens so the whole game fits without scrolling.
+     The 220px floor keeps each tile at least 44px (minimum touch target). */
+  width: clamp(220px, calc(100vh - var(--wh-grid-reserved-height)), 360px);
+  max-width: 100%;
+  margin: 0 auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wh-tile {
+  display: block;
+  margin: 0;
+  padding: 8%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wh-tile:focus-visible {
+  outline: none;
+}
+
+.wh-tile:disabled {
+  cursor: default;
+}
+
+.wh-tile-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 3px solid var(--dc-tile-border);
+  border-radius: 8px;
+  background: var(--dc-panel);
+  color: var(--dc-tile-border);
+  font-family: var(--dc-font);
+  font-size: clamp(18px, 6.5vw, 28px);
+  font-weight: 800;
+  line-height: 1;
+  transition: background-color 80ms ease-out;
+}
+
+.wh-tile--selected .wh-tile-face {
+  background: var(--wh-tile-selected);
+}
+
+.wh-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.wh-line polyline {
+  fill: none;
+  stroke: var(--dc-navy);
+  stroke-width: 0.12;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+}
+
+.wh-keyboard-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* ---------- Current word + feedback ---------- */
+
+.wh-word {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  margin-top: 14px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  text-align: center;
+}
+
+.wh-word-text {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  word-break: break-all;
+}
+
+.wh-word-hint {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.wh-feedback {
+  min-height: 24px;
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.wh-screen .wh-feedback--success {
+  color: var(--dc-success);
+}
+
+.wh-feedback--error {
+  color: var(--dc-error);
+}
+
+/* ---------- Start + results ---------- */
+
+.wh-rules {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.wh-rules li {
+  margin-bottom: 6px;
+}
+
+.wh-results-score {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Word of the Day ---------- */
+
+.wh-wotd {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wh-wotd h2,
+.wh-wotd p {
+  margin: 0;
+}
+
+.wh-wotd .wh-wotd-word {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.wh-wotd-points {
+  flex-shrink: 0;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+
+.wh-wotd-status {
+  font-weight: 700;
+}
+
+.wh-wotd .wh-wotd-status--found {
+  color: var(--dc-success);
+}
+
+.wh-wotd .wh-wotd-definition {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--dc-divider);
+}
+
+.wh-wotd-pos {
+  font-style: italic;
+  font-weight: 700;
+}
+
+/* ---------- Admin tools ---------- */
+
+.wh-admin {
+  text-align: left;
+}
+
+.wh-admin h3:focus {
+  outline: none;
+}
+
+.wh-admin-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wh-admin-section h4,
+.wh-admin-section p {
+  margin: 0;
+}
+
+.wh-admin .wh-admin-status {
+  text-align: center;
+  color: var(--dc-success);
+}
+.wh-admin .wh-admin-status:empty {
+  display: none;
+}
+
+/* ---------- Game modes ---------- */
+
+.wh-mode-picker {
+  display: flex;
+  gap: 8px;
+  padding: 4px;
+  background: var(--dc-panel);
+  border-radius: 16px;
+}
+
+.wh-mode {
+  flex: 1;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--dc-navy);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  align-items: center;
+}
+
+.wh-mode--active {
+  background: var(--dc-navy);
+  color: var(--dc-panel);
+}
+
+.wh-mode:focus-visible {
+  outline: 3px solid var(--dc-focus);
+  outline-offset: 2px;
+}
+
+.wh-mode-done {
+  font-size: 13px;
+}
+
+/* ---------- Golden Letter mode ---------- */
+
+/* Golden Letter mode uses the same colors as Classic everywhere; golden tiles get a ring and a ★ to stand out. */
+
+/* Room for the golden status bar, so the board still fits without scrolling. */
+.wh-app--golden {
+  --wh-grid-reserved-height: 350px;
+}
+
+/* Same cream tile (and the usual yellow when selected), with a dark-gold ring inside the border and a ★. */
+.wh-tile--golden .wh-tile-face {
+  position: relative;
+  box-shadow: inset 0 0 0 4px var(--wh-golden-ring);
+}
+
+.wh-tile-star {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 45%;
+  line-height: 1;
+}
+
+.wh-golden-intro {
+  text-align: center;
+}
+
+.wh-golden-intro p {
+  margin: 0;
+}
+
+.wh-golden-intro .wh-golden-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  margin: 8px 0 4px;
+  border: 3px solid var(--dc-tile-border);
+  border-radius: 16px;
+  background: var(--dc-panel);
+  box-shadow: inset 0 0 0 5px var(--wh-golden-ring);
+  color: var(--dc-tile-border);
+  font-size: 48px;
+  font-weight: 800;
+}
+
+.wh-goals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.wh-goal {
+  padding: 8px 6px;
+  border-top: 4px solid transparent;
+  border-radius: 12px;
+  background: var(--dc-panel-hover);
+}
+
+.wh-goal dt {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.wh-goal dd {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.wh-goal--bronze {
+  border-top-color: var(--wh-medal-bronze);
+}
+
+.wh-goal--silver {
+  border-top-color: var(--wh-medal-silver);
+}
+
+.wh-goal--gold {
+  border-top-color: var(--wh-medal-gold);
+}
+
+.wh-golden-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+
+.wh-golden-status p {
+  margin: 0;
+}
+
+.wh-medal {
+  border: 3px solid transparent;
+}
+
+.wh-medal h2,
+.wh-medal p {
+  margin: 0;
+}
+
+.wh-medal p {
+  margin-top: 4px;
+}
+
+.wh-medal--bronze {
+  border-color: var(--wh-medal-bronze);
+}
+
+.wh-medal--silver {
+  border-color: var(--wh-medal-silver);
+}
+
+.wh-medal--gold {
+  border-color: var(--wh-medal-gold);
+}
+
+/* ---------- Badges by game mode (shared layout lives in shared.css) ---------- */
+
+/* Golden Letter badges get a gold edge; the "★" in the heading means this doesn't rely on color alone. */
+.dc-badge-section.wh-badge-section--golden {
+  border-left-color: var(--wh-golden-ring);
+}
+
+/* ---------- Modal ---------- */
+
+.rtsdk .wh-modal {
+  background: var(--dc-panel);
+  border-radius: var(--dc-radius-panel);
+}
+
+/* ---------- Motion ---------- */
+
+.wh-pop {
+  animation: wh-pop 220ms ease-out;
+}
+
+@keyframes wh-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wh-pop {
+    animation: none;
+  }
+
+  .wh-tile-face {
+    transition: none;
+  }
+}
+
+/* ---------- Leaderboard ---------- */
+
+.wh-leaderboard {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.wh-leaderboard th,
+.wh-leaderboard td {
+  padding: 4px 6px;
+  text-align: left;
+}
+
+.wh-leaderboard th:last-child,
+.wh-leaderboard td:last-child {
+  text-align: right;
+}
+
+.wh-leaderboard td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+
+.wh-leaderboard-me {
+  font-weight: 700;
+  background: var(--dc-panel-hover);
+}
+
+/* ---------- New badges (results screen) ---------- */
+
+.wh-new-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wh-new-badges li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.wh-new-badges img {
+  width: 56px;
+  height: 56px;
+}

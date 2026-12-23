@@ -240,13 +240,7 @@ Tailwind utilities are encouraged for layout and spacing — they sit in the low
 Every modal needs `role="dialog"`, `aria-modal="true"`, and an accessible name. Move focus into the modal on open, trap focus inside, and close on Escape and overlay click. See [`.ai/accessibility.md` → Modals](./accessibility.md#modals-roledialog) for the full keyboard contract.
 
 ```tsx
-<div
-  className="modal-container"
-  role="dialog"
-  aria-modal="true"
-  aria-labelledby="confirm-title"
-  onClick={onClose}
->
+<div className="modal-container" role="dialog" aria-modal="true" aria-labelledby="confirm-title" onClick={onClose}>
   <div className="modal" onClick={(e) => e.stopPropagation()}>
     <h4 className="h4" id="confirm-title">
       Reset leaderboard?
@@ -375,7 +369,9 @@ Tailwind v3's preflight is hoisted past your `@layer tailwind { … }` wrapper a
 
 ```js
 // tailwind.config.js
-corePlugins: { preflight: false };
+corePlugins: {
+  preflight: false;
+}
 ```
 
 ### ❌ Recreating SDK components with Tailwind

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
 export const ConfirmationModal = ({
   title,
@@ -12,6 +12,17 @@ export const ConfirmationModal = ({
   handleToggleShowConfirmationModal: () => void;
 }) => {
   const [areButtonsDisabled, setAreButtonsDisabled] = useState(false);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const confirmButtonRef = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  const messageId = useId();
+
+  // Focus the safe choice on open, and return focus to whatever opened the modal on close.
+  useEffect(() => {
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    cancelButtonRef.current?.focus();
+    return () => previouslyFocused?.focus();
+  }, []);
 
   const onConfirm = () => {
     setAreButtonsDisabled(true);
@@ -19,21 +30,52 @@ export const ConfirmationModal = ({
     handleToggleShowConfirmationModal();
   };
 
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape" && !areButtonsDisabled) {
+      event.stopPropagation();
+      handleToggleShowConfirmationModal();
+    } else if (event.key === "Tab") {
+      // Trap focus between the two buttons.
+      event.preventDefault();
+      const next = document.activeElement === cancelButtonRef.current ? confirmButtonRef : cancelButtonRef;
+      next.current?.focus();
+    }
+  };
+
   return (
-    <div className="modal-container">
+    <div
+      className="modal-container"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={messageId}
+      onKeyDown={handleKeyDown}
+    >
       <div className="modal">
-        <h4>{title}</h4>
-        <p>{message}</p>
+        <h4 className="h4" id={titleId}>
+          {title}
+        </h4>
+        <p className="p2" id={messageId}>
+          {message}
+        </p>
         <div className="actions">
           <button
+            ref={cancelButtonRef}
             id="close"
-            className="btn btn-outline"
+            type="button"
+            className="btn dc-btn dc-btn--outline"
             onClick={handleToggleShowConfirmationModal}
             disabled={areButtonsDisabled}
           >
             No
           </button>
-          <button className="btn btn-danger-outline" onClick={onConfirm} disabled={areButtonsDisabled}>
+          <button
+            ref={confirmButtonRef}
+            type="button"
+            className="btn dc-btn dc-btn-danger"
+            onClick={onConfirm}
+            disabled={areButtonsDisabled}
+          >
             Yes
           </button>
         </div>

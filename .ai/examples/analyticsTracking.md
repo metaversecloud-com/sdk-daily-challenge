@@ -473,10 +473,10 @@ export const initializeVisitorProgress = async (visitor: any, credentials: Crede
 
 ```ts
 // Good - consistent naming
-("starts", "completions", "wins", "itemsCollected");
+"starts", "completions", "wins", "itemsCollected";
 
 // Avoid - inconsistent naming
-("start", "complete", "victory", "items_collected");
+"start", "complete", "victory", "items_collected";
 ```
 
 ### 2. Always Include profileId for User Attribution

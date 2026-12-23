@@ -1,0 +1,682 @@
+/*
+ * WordQuest styles. Shared tokens and classes (dc-) live in tokens.css and shared.css.
+ */
+
+.dc-screen.wq-screen {
+  min-height: 100vh;
+  background: var(--dc-bg);
+  color: var(--dc-navy);
+  font-family: var(--dc-font);
+}
+
+/* cream cards are close to the new background, so give them an edge */
+.wq-screen .wq-intro-card {
+  box-shadow: 0 2px 10px rgba(29, 47, 79, 0.12);
+}
+
+.wq-screen h2,
+.wq-screen h3,
+.wq-screen p {
+  color: var(--dc-navy);
+  font-family: var(--dc-font);
+}
+.wq-screen h2 {
+  font-size: 32px;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* ---------- Board ---------- */
+
+.wq-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 16px 20px;
+  background: var(--dc-panel);
+  border-radius: var(--dc-radius-panel);
+}
+.wq-row {
+  display: flex;
+  gap: 6px;
+}
+
+.wq-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--dc-tile-border);
+  border-radius: 8px;
+  background: var(--dc-panel);
+  color: var(--dc-tile-border);
+  font-family: var(--dc-font);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+/* Guess feedback colors stay distinct; navy letters keep contrast on all three */
+.wq-tile-correct {
+  background: #6bbf6b;
+  color: var(--dc-navy);
+}
+.wq-tile-present {
+  background: #f0c94e;
+  color: var(--dc-navy);
+}
+.wq-tile-absent {
+  background: #d3d3d3;
+  color: var(--dc-navy);
+}
+
+/* ---------- Buttons (same shape as .dc-btn) ---------- */
+
+.rtsdk .wq-guess-btn,
+.rtsdk .wq-stats-btn {
+  height: 44px;
+  max-height: none;
+  border-radius: 12px;
+  border: 2px solid var(--dc-navy);
+  font-family: var(--dc-font);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.rtsdk .wq-guess-btn {
+  background: var(--dc-navy);
+  color: var(--dc-panel);
+}
+.rtsdk .wq-guess-btn:hover {
+  background: var(--dc-navy-hover);
+  border-color: var(--dc-navy-hover);
+}
+.rtsdk .wq-guess-btn:disabled {
+  opacity: 0.55;
+}
+
+.rtsdk .wq-stats-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 20px;
+  background: var(--dc-panel);
+  color: var(--dc-navy);
+}
+.rtsdk .wq-stats-btn:hover {
+  background: var(--dc-panel-hover);
+}
+.wq-stats-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.wq-guess-btn:focus-visible,
+.wq-stats-btn:focus-visible {
+  outline: 3px solid var(--dc-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Stats popup ---------- */
+
+.wq-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(41, 73, 111, 0.55);
+}
+.wq-modal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 22rem;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24px 20px;
+  background: var(--dc-panel);
+  color: var(--dc-navy);
+  border-radius: var(--dc-radius-panel);
+}
+.wq-stats {
+  width: 100%;
+  max-width: 20rem;
+  text-align: center;
+}
+.wq-stats-summary {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 16px;
+}
+.wq-stats-summary dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+}
+.wq-stats-summary dt {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.wq-dist {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.wq-dist li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.wq-dist-bar {
+  height: 20px;
+  min-width: 4px;
+  border-radius: 4px;
+  background: var(--dc-navy);
+}
+
+/* ---------- Leaderboard (same table style as .wh-leaderboard) ---------- */
+
+.wq-leaderboard {
+  width: 100%;
+  max-width: 20rem;
+}
+.wq-leaderboard h3 {
+  text-align: center;
+  margin: 8px 0;
+  font-weight: 800;
+}
+.wq-leaderboard table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.wq-leaderboard th,
+.wq-leaderboard td {
+  padding: 4px 6px;
+  text-align: left;
+}
+.wq-leaderboard th:not(:first-child),
+.wq-leaderboard td:not(:first-child) {
+  text-align: right;
+}
+.wq-leaderboard td {
+  border-top: 1px solid var(--dc-divider, rgba(41, 73, 111, 0.2));
+  font-weight: 600;
+}
+.wq-leaderboard th {
+  font-size: 12px;
+}
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .wq-tile-correct,
+  .wq-tile-present,
+  .wq-tile-absent {
+    transition: background-color 80ms ease-out;
+  }
+  .wq-modal {
+    animation: wq-pop 220ms ease-out;
+  }
+  @keyframes wq-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+}
+
+.wq-modes {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wq-mode-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wq-mode-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  text-align: left;
+  background: var(--dc-panel);
+  color: var(--dc-navy);
+  border: 2px solid var(--dc-navy);
+  border-radius: var(--dc-radius-panel);
+  cursor: pointer;
+}
+.wq-mode-card:focus-visible {
+  outline: 3px solid var(--dc-navy);
+  outline-offset: 2px;
+}
+.wq-mode-title {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.wq-mode-desc {
+  font-size: 0.9rem;
+}
+
+.wq-progress {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.wq-progress-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+}
+.wq-progress-item {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--dc-navy);
+  border-radius: 50%;
+  color: var(--dc-navy);
+  background: var(--dc-panel);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+/* the word you're on now: thicker ring */
+.wq-progress-item.is-current {
+  border-width: 4px;
+}
+
+/* solved: filled navy */
+.wq-progress-item.is-solved {
+  background: var(--dc-navy);
+  color: var(--dc-panel);
+}
+.wq-result {
+  width: 100%;
+  padding: 14px 16px;
+  text-align: center;
+  background: var(--dc-bg);
+  color: var(--dc-navy);
+  border: 2px solid var(--dc-navy);
+  border-radius: var(--dc-radius-panel);
+}
+.wq-result-words {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wq-challenge-leaderboard {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wq-lb-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--dc-navy);
+}
+.wq-lb-table th,
+.wq-lb-table td {
+  padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1px solid rgba(41, 73, 111, 0.25);
+}
+
+.wq-lb-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.wq-lb-table th {
+  font-weight: 700;
+}
+.wq-lb-table td:nth-child(n + 3),
+.wq-lb-table th:nth-child(n + 3) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.wq-lbmodal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(41, 73, 111, 0.45);
+}
+
+.wq-lbmodal {
+  width: 100%;
+  max-width: 420px;
+  max-height: 85vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--dc-panel);
+  color: var(--dc-navy);
+  border: 2px solid var(--dc-navy);
+  border-radius: var(--dc-radius-panel);
+}
+
+.wq-back-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  padding: 6px 14px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--dc-navy);
+  background: var(--dc-panel);
+  border: 2px solid var(--dc-navy);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.wq-challenge-header {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.wq-challenge-header h2 {
+  margin: 0;
+  text-align: center;
+}
+
+.wq-lbmodal .dc-tabs {
+  background: var(--dc-bg);
+}
+
+.wq-lbmodal .dc-tab--active {
+  background: var(--dc-navy);
+  color: var(--dc-panel);
+}
+
+.wq-lbmodal h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  text-align: center;
+}
+
+.wq-lbmodal p {
+  margin: 0;
+  text-align: center;
+}
+
+/* Stats popup: tabs and layout */
+.wq-modal .dc-tabs {
+  align-self: stretch;
+}
+
+/* The four stat columns share the width evenly and the labels can wrap */
+.wq-stats-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.wq-stats-summary dt {
+  line-height: 1.15;
+}
+
+/* A plain "You solved it!" line instead of a boxed panel inside the popup */
+.wq-modal .wq-result {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* Landing page: mode cards with a Results button beside each */
+.wq-mode-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.wq-mode-row .wq-mode-card {
+  flex: 1;
+  min-width: 0;
+}
+.wq-results-btn {
+  flex: 0 0 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 4px;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--dc-navy);
+  background: var(--dc-panel);
+  border: 2px solid var(--dc-navy);
+  border-radius: var(--dc-radius-panel);
+  cursor: pointer;
+}
+.wq-results-btn:hover {
+  background: var(--dc-panel-hover);
+}
+.wq-results-btn:focus-visible {
+  outline: 3px solid var(--dc-navy);
+  outline-offset: 2px;
+}
+
+.wq-modes .dc-tabs {
+  margin-bottom: 12px;
+}
+
+/* Landing page polish */
+.wq-modes .dc-tabs {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 12px;
+  background: var(--dc-panel);
+}
+.wq-modes h2 {
+  margin: 4px 0 12px;
+}
+
+/* Intro card for Timed and One Shot */
+.wq-intro-card {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 16px;
+  text-align: center;
+  background: var(--dc-panel);
+  border-radius: var(--dc-radius-panel);
+}
+.wq-intro-card p {
+  margin: 0;
+}
+.wq-intro-note {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.wq-intro-card .wq-guess-btn {
+  width: 100%;
+  margin-top: 4px;
+}
+
+/* Error toast: takes no space, floats over the gap above the board */
+.wq-message {
+  position: relative;
+  width: 100%;
+  height: 0;
+  margin: -8px 0;
+  z-index: 2;
+}
+.rtsdk .wq-error-chip {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 8px 16px;
+  text-align: center;
+  font-weight: 700;
+  color: #9b1c1c;
+  background: var(--dc-panel);
+  border: 2px solid #9b1c1c;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(41, 73, 111, 0.25);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rtsdk .wq-error-chip {
+    animation: wq-toast 2.5s ease-in-out forwards;
+  }
+  @keyframes wq-toast {
+    0% {
+      opacity: 0;
+    }
+    10% {
+      opacity: 1;
+    }
+    80% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}
+
+.rtsdk .wq-board-wrap {
+  position: relative;
+}
+.rtsdk .wq-board-wrap .wq-message {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  margin: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.rtsdk .wq-board-wrap .wq-error-chip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.rtsdk .wq-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(29, 53, 87, 0.55);
+}
+.rtsdk .wq-confirm-card {
+  width: 100%;
+  max-width: 340px;
+  background: #f9f4ef;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+.rtsdk .wq-confirm-card h3,
+.rtsdk .wq-confirm-card p {
+  margin: 0;
+}
+.rtsdk .wq-confirm-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Go back matches the other buttons */
+.rtsdk .wq-back-btn {
+  font-family: inherit;
+  font-weight: 700;
+}
+
+/* Mode title: bold (its size comes from the section-title rule below) */
+.rtsdk .wq-challenge-header h2 {
+  margin: 0;
+  font-weight: 700;
+}
+
+.rtsdk .text-center h2 {
+  text-align: center;
+}
+
+/* Mode title under the WordQuest header: smaller, no extra gap */
+.wq-screen .wq-challenge-header h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+}
+.wq-screen .wq-challenge-header {
+  gap: 4px;
+}
+
+/* Keep the stacked screens tight */
+.wq-screen .wq-intro-card p {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.wq-screen .wq-intro-card .wq-intro-note {
+  font-size: 0.85rem;
+}
+
+/* Only the page title is big; headings below it are section titles */
+.wq-screen .wq-modes h2,
+.wq-screen .wq-challenge-header h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}

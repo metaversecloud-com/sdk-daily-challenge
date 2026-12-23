@@ -1,8 +1,11 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Route, Routes, useNavigate, useSearchParams } from "react-router-dom";
 
 // pages
-import { Error, Home } from "./pages";
+import { Error, Home, WordHunt, WordQuest } from "./pages";
+
+// components
+import { GameLayout } from "./components";
 
 // context
 import { GlobalDispatchContext } from "./context/GlobalContext";
@@ -42,21 +45,21 @@ const App = () => {
         payload: { hasInteractiveParams: true },
       });
     }
-  }, [interactiveParams]);
+  }, [dispatch, interactiveParams]);
 
-  useEffect(() => {
-    if (!interactiveParams.assetId) setHasMissingParams(true);
-    if (!hasInitBackendAPI) setupBackend();
-  }, [hasInitBackendAPI, interactiveParams]);
-
-  const setupBackend = () => {
+  const setupBackend = useCallback(() => {
     setupBackendAPI(interactiveParams)
       .catch((error) => {
         console.error(error?.response?.data?.message);
         navigate("*");
       })
       .finally(() => setHasInitBackendAPI(true));
-  };
+  }, [interactiveParams, navigate]);
+
+  useEffect(() => {
+    if (!interactiveParams.assetId) setHasMissingParams(true);
+    if (!hasInitBackendAPI) setupBackend();
+  }, [hasInitBackendAPI, interactiveParams, setupBackend]);
 
   if (hasMissingParams) {
     return (
@@ -84,6 +87,22 @@ const App = () => {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      <Route
+        path="/wordhunt"
+        element={
+          <GameLayout className="wh-screen">
+            <WordHunt />
+          </GameLayout>
+        }
+      />
+      <Route
+        path="/wordquest"
+        element={
+          <GameLayout className="wq-screen">
+            <WordQuest />
+          </GameLayout>
+        }
+      />
       <Route path="*" element={<Error />} />
     </Routes>
   );

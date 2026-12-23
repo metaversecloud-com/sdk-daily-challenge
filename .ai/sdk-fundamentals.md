@@ -113,7 +113,7 @@ Iframes deliver these as URL query params; webhooks deliver the same fields in t
 | `sceneDropId`          | string | Scene drop identifier                       |
 | `uniqueName`           | string | Asset's unique name (if set)                |
 
-Server-side, validate and type them via `getCredentials(req.query)` (see [`server/utils/getCredentials.ts`](../server/utils/getCredentials.ts)) — this is a protected file, do not modify it.
+Server-side, validate and type them via `getCredentials(req.query)` (see [`server/utils/getCredentials.ts`](../server/utils/getCredentials.ts)) — this is a standard file shared by every app; always validate credentials through it rather than reading `req.query` directly.
 
 ## Dropped Assets
 

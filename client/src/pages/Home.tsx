@@ -1,45 +1,57 @@
-import { useContext, useEffect, useState } from "react";
-
-// components
-import { PageContainer } from "@/components";
+import { useContext, useEffect, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 // context
-import { GlobalDispatchContext, GlobalStateContext } from "@/context/GlobalContext";
-import { ErrorType } from "@/context/types";
+import { GlobalDispatchContext } from "@/context/GlobalContext";
+import { SET_ERROR } from "@/context/types";
 
 // utils
-import { backendAPI, setErrorMessage, setGameState } from "@/utils";
+import { GameId, GameInfo, GameNavState, GAMES } from "@/utils/games";
 
+/** The game menu. Each game has its own route (see App.tsx). */
 export const Home = () => {
   const dispatch = useContext(GlobalDispatchContext);
-  const { droppedAsset, hasInteractiveParams } = useContext(GlobalStateContext);
-  const imgSrc = droppedAsset?.topLayerURL || droppedAsset?.bottomLayerURL;
+  const navigate = useNavigate();
+  const location = useLocation();
+  const navState = location.state as GameNavState | null;
 
-  const [isLoading, setIsLoading] = useState(true);
+  const playButtonRefs = useRef<Partial<Record<GameId, HTMLButtonElement | null>>>({});
 
+  // Back from a game: return focus to that game's Play button.
   useEffect(() => {
-    if (hasInteractiveParams) {
-      backendAPI
-        .get("/game-state")
-        .then((response) => {
-          setGameState(dispatch, response.data);
-        })
-        .catch((error) => setErrorMessage(dispatch, error as ErrorType))
-        .finally(() => setIsLoading(false));
-    }
-  }, [hasInteractiveParams]);
+    if (navState?.fromGame) playButtonRefs.current[navState.fromGame]?.focus();
+  }, [navState]);
+
+  const openGame = (game: GameInfo) => {
+    // Errors are shared app-wide, so clear them so the menu's error doesn't show up in the game.
+    dispatch?.({ type: SET_ERROR, payload: { error: "" } });
+    const state: GameNavState = { fromMenu: true };
+    navigate({ pathname: game.path, search: location.search }, { state });
+  };
 
   return (
-    <PageContainer isLoading={isLoading} headerText="Server side example using interactive parameters">
-      {droppedAsset?.id && (
-        <div className="flex flex-col w-full items-start">
-          <p className="mt-4 mb-2">
-            You have successfully retrieved the dropped asset details for {droppedAsset.assetName}!
-          </p>
-          {imgSrc && <img className="w-96 h-96 object-cover rounded-2xl my-4" alt="preview" src={imgSrc} />}
-        </div>
-      )}
-    </PageContainer>
+    <main className="dc-app dc-menu">
+      <h1 className="dc-logo">
+        <img src="/dailychallenges.png" alt="Daily Challenges Logo" />
+      </h1>
+      <p className="pt-2 p2 dc-subtitle">Pick a game to play.</p>
+      <ul className="dc-list">
+        {Object.values(GAMES).map((game) => (
+          <li key={game.id} className="dc-panel dc-card">
+            <img src={game.logo} alt={game.name} className="max-w-[200px] mx-auto" />
+            <p className="p2">{game.description}</p>
+            <button
+              ref={(el) => (playButtonRefs.current[game.id] = el)}
+              type="button"
+              className="btn dc-btn"
+              onClick={() => openGame(game)}
+            >
+              Play {game.name}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </main>
   );
 };
 
