@@ -33,9 +33,11 @@ export const parseLeaderboard = (scores?: Record<string, string>): WordHuntLeade
     .map((entry, index) => ({ ...entry, rank: index + 1 }));
 };
 
-/** Each mode has its own daily leaderboard on the dropped asset (classic keeps its original key). */
-const getLeaderboardKey = (mode: WordHuntMode) =>
-  mode === "classic" ? ("dailyLeaderboard" as const) : ("goldenDailyLeaderboard" as const);
+/** A fresh day: today's date and an empty board for every mode. */
+const emptyDay = (date: string) => ({
+  date,
+  ...(Object.fromEntries(WORD_HUNT_MODES.map((mode) => [mode, {}])) as Record<WordHuntMode, Record<string, string>>),
+});
 
 /** Today's leaderboard for a mode. Scores stored for an earlier date are ignored. */
 export const getDailyLeaderboard = async (
@@ -45,9 +47,9 @@ export const getDailyLeaderboard = async (
   try {
     const date = getBoardDate();
     const droppedAsset = await getDroppedAsset(credentials);
-    const stored = droppedAsset.dataObject?.[getLeaderboardKey(mode)];
+    const stored = droppedAsset.dataObject?.wordhunt;
 
-    const ranked = stored?.date === date ? parseLeaderboard(stored.scores) : [];
+    const ranked = stored?.date === date ? parseLeaderboard(stored[mode]) : [];
     const me = ranked.find((entry) => entry.profileId === credentials.profileId) || null;
 
     return { date, entries: ranked.slice(0, LEADERBOARD_SIZE), me };
@@ -58,13 +60,13 @@ export const getDailyLeaderboard = async (
 
 /**
  * Records a finished game on today's leaderboard for its mode, keeping each player's best score of the day.
- * The leaderboard lives on the dropped asset's data object (`goldenDailyLeaderboard` for golden games):
+ * The leaderboards live on the key asset's data object, one per mode under the board date they belong to:
  *
- *   dailyLeaderboard: { date: "YYYY-MM-DD", scores: { [profileId]: "displayName|score" } }
+ *   wordhunt: { date: "YYYY-MM-DD", classic: { [profileId]: "displayName|score" }, golden: { … } }
  *
- * When the stored date is not today's, the previous day's scores are discarded. Only the top 100 scores are kept
- * (see writeCappedLeaderboardEntry). Returns today's scores as they are
- * after recording (null when the game doesn't count for today's board), so callers can check the leader without
+ * When the stored date is not today's, every mode's scores from that day are discarded. Only the top 100 scores per
+ * mode are kept (see writeCappedLeaderboardEntry). Returns today's scores for the game's mode as they are after
+ * recording (null when the game doesn't count for today's board), so callers can check the leader without
  * reading the asset again.
  */
 export const recordDailyScore = async ({
@@ -81,18 +83,18 @@ export const recordDailyScore = async ({
     if (game.board.date !== date || game.score <= 0) return null;
 
     const droppedAsset = await getDroppedAsset(credentials);
-    const key = getLeaderboardKey(game.mode ?? "classic");
-    const stored = droppedAsset.dataObject?.[key];
+    const mode = game.mode ?? "classic";
+    const stored = droppedAsset.dataObject?.wordhunt;
     // "|" is the field separator in the stored string.
     const entry = `${(displayName || "Player").replace(/\|/g, "")}|${game.score}`;
 
     if (stored?.date === date) {
-      const scores = stored.scores ?? {};
+      const scores = stored[mode] ?? {};
       const previousScore = parseInt((scores[profileId] || "").split("|")[1], 10) || 0;
       if (previousScore >= game.score) return scores;
       return await writeCappedLeaderboardEntry({
         droppedAsset,
-        path: `${key}.scores`,
+        path: `wordhunt.${mode}`,
         board: scores,
         profileId,
         value: entry,
@@ -100,8 +102,9 @@ export const recordDailyScore = async ({
       });
     }
 
+    // First score of a new day: replace the whole Word Hunt entry so every mode's old scores go too.
     const scores = { [profileId]: entry };
-    await droppedAsset.updateDataObject({ [key]: { date, scores } }, {});
+    await droppedAsset.updateDataObject({ wordhunt: { ...emptyDay(date), [mode]: scores } }, {});
     return scores;
   } catch (error) {
     throw standardizeError(error);
@@ -119,11 +122,7 @@ export const isDailyLeader = (game: WordHuntGame, scores: Record<string, string>
 export const clearDailyLeaderboard = async (credentials: Credentials) => {
   try {
     const droppedAsset = await getDroppedAsset(credentials);
-    const empty = { date: getBoardDate(), scores: {} };
-    await droppedAsset.updateDataObject(
-      Object.fromEntries(WORD_HUNT_MODES.map((mode) => [getLeaderboardKey(mode), empty])),
-      {},
-    );
+    await droppedAsset.updateDataObject({ wordhunt: emptyDay(getBoardDate()) }, {});
   } catch (error) {
     throw standardizeError(error);
   }

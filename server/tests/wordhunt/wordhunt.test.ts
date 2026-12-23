@@ -608,7 +608,7 @@ describe("wordhunt routes", () => {
     const visitor = mockVisitorWithGame(makeGame({ board: { ...testBoard, date: getBoardDate() }, foundWords }));
     // Today's leaderboard already has this player's 1,000 on top (as recorded when the game ends).
     mockGetDroppedAsset.mockResolvedValue({
-      dataObject: { dailyLeaderboard: { date: getBoardDate(), scores: { p1: "Ann|1000", p2: "Bob|600" } } },
+      dataObject: { wordhunt: { date: getBoardDate(), classic: { p1: "Ann|1000", p2: "Bob|600" } } },
       updateDataObject: jest.fn().mockResolvedValue({}),
     });
     const res = await request(makeApp())
@@ -635,7 +635,7 @@ describe("wordhunt routes", () => {
     ];
     mockVisitorWithGame(makeGame({ board: { ...testBoard, date: getBoardDate() }, foundWords }));
     mockGetDroppedAsset.mockResolvedValue({
-      dataObject: { dailyLeaderboard: { date: getBoardDate(), scores: { p1: "Ann|600", p2: "Bob|900" } } },
+      dataObject: { wordhunt: { date: getBoardDate(), classic: { p1: "Ann|600", p2: "Bob|900" } } },
       updateDataObject: jest.fn().mockResolvedValue({}),
     });
     const res = await request(makeApp())
@@ -655,7 +655,7 @@ describe("wordhunt admin tools", () => {
 
   const mockAsset = () => {
     const asset = {
-      dataObject: { dailyLeaderboard: { date: getBoardDate(), scores: { p1: "Ann|1000", p2: "Bob|600" } } },
+      dataObject: { wordhunt: { date: getBoardDate(), classic: { p1: "Ann|1000", p2: "Bob|600" } } },
       updateDataObject: jest.fn().mockResolvedValue({}),
     };
     mockGetDroppedAsset.mockResolvedValue(asset);
@@ -683,8 +683,10 @@ describe("wordhunt admin tools", () => {
 
     expect(res.status).toBe(200);
     // Both modes' leaderboards.
-    const empty = { date: getBoardDate(), scores: {} };
-    expect(asset.updateDataObject).toHaveBeenCalledWith({ dailyLeaderboard: empty, goldenDailyLeaderboard: empty }, {});
+    expect(asset.updateDataObject).toHaveBeenCalledWith(
+      { wordhunt: { date: getBoardDate(), classic: {}, golden: {} } },
+      {},
+    );
     // Admin status is checked with Topia (Visitor.get only, no data object or inventory), not taken from the request.
     expect(mockTopiaVisitor.get).toHaveBeenCalledWith(1, "my-world", expect.anything());
     expect(mockGetVisitor).not.toHaveBeenCalled();
@@ -950,7 +952,7 @@ describe("wordhunt golden letter mode", () => {
     );
 
     expect(asset.updateDataObject).toHaveBeenCalledWith(
-      { goldenDailyLeaderboard: { date: getBoardDate(), scores: { p1: "Ann|1600" } } },
+      { wordhunt: { date: getBoardDate(), classic: {}, golden: { p1: "Ann|1600" } } },
       {},
     );
     expect(mockAnalyticsAsset.incrementDataObjectValue).not.toHaveBeenCalled();
@@ -976,8 +978,7 @@ describe("wordhunt golden letter mode", () => {
     mockVisitorWithGame(null);
     mockGetDroppedAsset.mockResolvedValue({
       dataObject: {
-        dailyLeaderboard: { date: getBoardDate(), scores: { p1: "Ann|500" } },
-        goldenDailyLeaderboard: { date: getBoardDate(), scores: { p2: "Bob|900" } },
+        wordhunt: { date: getBoardDate(), classic: { p1: "Ann|500" }, golden: { p2: "Bob|900" } },
       },
     });
     const app = makeApp();
@@ -1011,7 +1012,7 @@ describe("wordhunt golden letter mode", () => {
     const foundWords = [{ word: "cats", points: 1000 }];
     mockGoldenVisitor(goldenGame({ board: { ...goldenBoard, date: getBoardDate() }, foundWords }));
     mockGetDroppedAsset.mockResolvedValue({
-      dataObject: { goldenDailyLeaderboard: { date: getBoardDate(), scores: { p1: "Ann|1000" } } },
+      dataObject: { wordhunt: { date: getBoardDate(), golden: { p1: "Ann|1000" } } },
       updateDataObject: jest.fn().mockResolvedValue({}),
     });
     const res = await request(makeApp())

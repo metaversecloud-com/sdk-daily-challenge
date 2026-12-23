@@ -24,7 +24,7 @@ export const writeCappedLeaderboardEntry = async ({
   compare,
 }: {
   droppedAsset: IDroppedAsset;
-  /** Dot-path of the map on the data object, e.g. "leaderboard" or "dailyLeaderboard.scores". */
+  /** Dot-path of the map on the data object, e.g. "wordquest.timed" or "wordhunt.golden". */
   path: string;
   /** The map as currently stored. */
   board: Record<string, string> | undefined;

@@ -49,7 +49,7 @@ export const recordLeaderboardResult = async (
   const displayName = cleanName(credentials.displayName);
 
   const droppedAsset = await getDroppedAsset(credentials);
-  const board: Record<string, string> | undefined = droppedAsset.dataObject?.leaderboard;
+  const board = droppedAsset.dataObject?.wordquest?.daily;
   const previous = board?.[profileId];
 
   let wordsCorrect: number;
@@ -64,7 +64,7 @@ export const recordLeaderboardResult = async (
 
   await writeCappedLeaderboardEntry({
     droppedAsset,
-    path: "leaderboard",
+    path: "wordquest.daily",
     board,
     profileId,
     value: `${displayName}|${wordsCorrect}|${totalGuesses}`,
@@ -74,7 +74,7 @@ export const recordLeaderboardResult = async (
 
 export const getLeaderboard = async (credentials: Credentials, limit = 20): Promise<LeaderboardRow[]> => {
   const droppedAsset = await getDroppedAsset(credentials);
-  const board: Record<string, unknown> = droppedAsset.dataObject?.leaderboard ?? {};
+  const board: Record<string, unknown> = droppedAsset.dataObject?.wordquest?.daily ?? {};
 
   const rows: LeaderboardRow[] = Object.values(board)
     .filter((v): v is string => typeof v === "string")

@@ -30,8 +30,8 @@ const credentials = {
 } as any;
 const makeGame = (score: number, date = today) => ({ score, board: { date } }) as any;
 
-const mockAsset = (dailyLeaderboard?: object) => {
-  const asset = { dataObject: { dailyLeaderboard }, updateDataObject: jest.fn().mockResolvedValue({}) };
+const mockAsset = (wordhunt?: object) => {
+  const asset = { dataObject: { wordhunt }, updateDataObject: jest.fn().mockResolvedValue({}) };
   mockGetDroppedAsset.mockResolvedValue(asset);
   return asset;
 };
@@ -67,26 +67,26 @@ describe("isDailyLeader", () => {
 });
 
 describe("recordDailyScore", () => {
-  test("starts a new day's leaderboard when the stored date is old", async () => {
-    const asset = mockAsset({ date: "2020-01-01", scores: { old: "Old|9999" } });
+  test("starts a new day's leaderboards (every mode) when the stored date is old", async () => {
+    const asset = mockAsset({ date: "2020-01-01", classic: { old: "Old|9999" }, golden: { old: "Old|9999" } });
     await recordDailyScore({ credentials, game: makeGame(400) });
     expect(asset.updateDataObject).toHaveBeenCalledWith(
-      { dailyLeaderboard: { date: today, scores: { p1: "Ann|400" } } },
+      { wordhunt: { date: today, classic: { p1: "Ann|400" }, golden: {} } },
       {},
     );
   });
 
   test("only raises a player's own entry", async () => {
-    const asset = mockAsset({ date: today, scores: { p1: "Ann|800" } });
+    const asset = mockAsset({ date: today, classic: { p1: "Ann|800" } });
     await recordDailyScore({ credentials, game: makeGame(400) });
     expect(asset.updateDataObject).not.toHaveBeenCalled();
 
     await recordDailyScore({ credentials, game: makeGame(1200) });
-    expect(asset.updateDataObject).toHaveBeenCalledWith({ "dailyLeaderboard.scores.p1": "Ann|1200" }, {});
+    expect(asset.updateDataObject).toHaveBeenCalledWith({ "wordhunt.classic.p1": "Ann|1200" }, {});
   });
 
   test("returns today's scores after recording, so the leader check needs no second read", async () => {
-    mockAsset({ date: today, scores: { p2: "Bob|600" } });
+    mockAsset({ date: today, classic: { p2: "Bob|600" } });
     mockGetDroppedAsset.mockClear();
     expect(await recordDailyScore({ credentials, game: makeGame(900) })).toEqual({ p2: "Bob|600", p1: "Ann|900" });
     expect(mockGetDroppedAsset).toHaveBeenCalledTimes(1);
@@ -108,7 +108,7 @@ describe("recordDailyScore", () => {
     const asset = mockAsset();
     await recordDailyScore({ credentials: { ...credentials, displayName: "A|B" }, game: makeGame(200) });
     expect(asset.updateDataObject).toHaveBeenCalledWith(
-      { dailyLeaderboard: { date: today, scores: { p1: "AB|200" } } },
+      { wordhunt: { date: today, classic: { p1: "AB|200" }, golden: {} } },
       {},
     );
   });
@@ -121,7 +121,7 @@ describe("GET /wordhunt/leaderboard", () => {
     const scores: Record<string, string> = {};
     for (let i = 0; i < 12; i++) scores[`x${i}`] = `P${i}|${1000 - i * 10}`;
     scores.p1 = "Ann|5";
-    mockAsset({ date: today, scores });
+    mockAsset({ date: today, classic: scores });
 
     const res = await request(app).get("/api/wordhunt/leaderboard").query(credentials);
     expect(res.body.data.entries).toHaveLength(10);
@@ -130,7 +130,7 @@ describe("GET /wordhunt/leaderboard", () => {
   });
 
   test("ignores stale scores", async () => {
-    mockAsset({ date: "2020-01-01", scores: { p1: "Ann|500" } });
+    mockAsset({ date: "2020-01-01", classic: { p1: "Ann|500" } });
     const res = await request(app).get("/api/wordhunt/leaderboard").query(credentials);
     expect(res.body.data).toMatchObject({ date: today, entries: [], me: null });
   });

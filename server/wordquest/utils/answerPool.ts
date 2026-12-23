@@ -1,15 +1,17 @@
 import { getDroppedAsset } from "@utils/index.js";
 import { Credentials } from "../../types/index.js";
+import type { KeyAssetData } from "../../types/DroppedAssetTypes.js";
 import { DEFAULT_ANSWER_LIST, WORD_BANK_SET } from "./words.js";
 
-type AssetData = Record<string, any> | undefined;
-
-// The admin's uploaded answer list (words still in the bank only) and its file name, from the key asset's data
-const readCustomAnswers = (data: AssetData) => {
-  const list: string[] = Array.isArray(data?.customAnswers)
-    ? data.customAnswers.filter((w: string) => WORD_BANK_SET.has(w))
+// The admin's uploaded answer list (words still in the bank only) and its file name, from the key asset's
+// settings.wordquest
+const readCustomAnswers = (data: KeyAssetData | undefined) => {
+  const settings = data?.settings?.wordquest;
+  const list: string[] = Array.isArray(settings?.customAnswers)
+    ? settings.customAnswers.filter((w: string) => WORD_BANK_SET.has(w))
     : [];
-  const fileName = list.length && typeof data?.customAnswersFileName === "string" ? data.customAnswersFileName : null;
+  const fileName =
+    list.length && typeof settings?.customAnswersFileName === "string" ? settings.customAnswersFileName : null;
   return { list, fileName };
 };
 
@@ -28,7 +30,7 @@ export const saveCustomAnswers = async (credentials: Credentials, list: string[]
   // getDroppedAsset makes sure the data object exists, so a partial update is always safe here
   const droppedAsset = await getDroppedAsset(credentials);
   await droppedAsset.updateDataObject(
-    { customAnswers: list, customAnswersFileName: list.length ? fileName : null },
+    { "settings.wordquest": { customAnswers: list, customAnswersFileName: list.length ? fileName : null } },
     {},
   );
 };

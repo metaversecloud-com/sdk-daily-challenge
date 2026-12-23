@@ -11,31 +11,35 @@ const makeAsset = (data: object | null) => ({
   updateDataObject: jest.fn().mockResolvedValue({}),
 });
 
+const DEFAULTS = {
+  wordhunt: { date: "", classic: {}, golden: {} },
+  wordquest: { daily: {}, timed: {}, oneshot: {} },
+  settings: { wordquest: {} },
+};
+
 describe("initializeDroppedAssetDataObject", () => {
-  test("adds only the missing maps with an update, keeping everything already stored", async () => {
-    const asset = makeAsset({ customAnswers: ["CRANE"], dailyLeaderboard: { date: "2026-01-01", scores: {} } });
+  test("adds only the missing entries with an update, keeping everything already stored", async () => {
+    const stored = {
+      wordhunt: { date: "2026-01-01", classic: { p1: "Ann|400" }, golden: {} },
+      settings: { wordquest: { customAnswers: ["CRANE"] } },
+    };
+    const asset = makeAsset(stored);
     await initializeDroppedAssetDataObject(asset as any);
 
     expect(asset.setDataObject).not.toHaveBeenCalled();
-    expect(asset.updateDataObject).toHaveBeenCalledWith(
-      { leaderboard: {}, timedLeaderboard: {}, oneshotLeaderboard: {} },
-      expect.anything(),
-    );
-    expect(asset.dataObject).toMatchObject({ customAnswers: ["CRANE"], timedLeaderboard: {} });
+    expect(asset.updateDataObject).toHaveBeenCalledWith({ wordquest: DEFAULTS.wordquest }, expect.anything());
+    expect(asset.dataObject).toEqual({ ...stored, wordquest: DEFAULTS.wordquest });
     expect(asset.fetchDataObject).toHaveBeenCalledTimes(1);
   });
 
   test("sets the defaults on an empty data object", async () => {
     const asset = makeAsset(null);
     await initializeDroppedAssetDataObject(asset as any);
-    expect(asset.setDataObject).toHaveBeenCalledWith(
-      { leaderboard: {}, timedLeaderboard: {}, oneshotLeaderboard: {} },
-      expect.anything(),
-    );
+    expect(asset.setDataObject).toHaveBeenCalledWith(DEFAULTS, expect.anything());
   });
 
-  test("makes no write when every map exists", async () => {
-    const asset = makeAsset({ leaderboard: {}, timedLeaderboard: {}, oneshotLeaderboard: {} });
+  test("makes no write when every entry exists", async () => {
+    const asset = makeAsset(DEFAULTS);
     await initializeDroppedAssetDataObject(asset as any);
     expect(asset.setDataObject).not.toHaveBeenCalled();
     expect(asset.updateDataObject).not.toHaveBeenCalled();

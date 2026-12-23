@@ -19,14 +19,14 @@ A "Qu" tile counts as two letters.
 
 Picked on the start screen. Each mode has its own daily board (its own seed), one game per player per day, its own daily leaderboard, and its own analytics. Every route takes `?mode=classic|golden` (missing means classic; unknown is a 400).
 
-- **Classic**: the original game. Its board, saved data, leaderboard (`dailyLeaderboard`), and analytics are unchanged.
+- **Classic**: the original game. Its board, saved data, leaderboard (`wordhunt.classic` on the key asset), and analytics are unchanged.
 - **Golden Letter** (`golden`):
   - **Golden letter**: each day's golden board has a golden letter (`utils/board.ts` → `pickGoldenLetter`): a single-letter tile found in 15–35% of that board's words, preferring consonants and letters on fewer tiles (a random letter would range from 0% to 70%+). Golden tiles have a dark-gold ring and a ★.
   - **Scoring** (`shared/wordhunt/golden.ts`, used by both server and client so instant feedback always matches): a word with the golden letter scores ×2 (once per word). Each golden word in a row adds 0.5×: ×2, ×2.5, ×3, ×3.5, up to ×4. A non-golden word resets the streak; invalid attempts don't. The streak is saved with each word (`game.goldenStreak`).
   - **Goals**: bronze/silver/gold are the points from the board's 8/15/25 easiest words (shortest, then most common), with golden words doubled, rounded to 100 (`getGoals`). Shown on the start screen, during play, and as a medal on the results screen.
   - **Look**: the same colors as Classic on every screen (including Badges); only golden tiles and golden badges get gold accents (`--wh-golden-ring` in `client/src/styles/tokens.css`).
   - **Golden badges** (in the same Badges tab, under "Golden Letter"): **Gold Rush!** (5 golden words in a row in one game) and **Midas Touch** (10 golden words in one game). Golden games only update two golden bests on the player's stats (`goldenBestStreak`, `goldenMostWords`), so they never count toward the classic badges, games played, scores, or streaks. Like the other badges, they're defined by their ecosystem inventory items (slugs `gold-rush` and `midas-touch`, `mode: "golden"`).
-  - **Kept separate from classic**: saved under `<urlSlug>-<sceneDropId>.wordhunt.golden`, ranked on `goldenDailyLeaderboard`, and counted in prefixed Topia events (below).
+  - **Kept separate from classic**: saved under `<urlSlug>-<sceneDropId>.wordhunt.golden`, ranked on `wordhunt.golden`, and counted in prefixed Topia events (below).
 
 **Analytics count both modes.** Every game records the shared Topia events (`starts`, `completions`, …), so dashboard totals include both modes; golden games also record prefixed copies (`goldenStarts`, `goldenCompletions`, …) plus golden-only ones (`goldenLetterWordsFound`, `golden<Medal>Goals`), so golden can be viewed on its own (classic alone = shared total minus golden).
 
@@ -63,13 +63,13 @@ Only today's game is kept for each mode. A finished game from an earlier day is 
 
 ### Daily leaderboard
 
-Stored on the dropped asset's data object (same pattern as the Escape Room leaderboard, `"name|score"` strings keyed by `profileId`):
+Stored on the key asset's data object, which is laid out `{ [game]: { [mode]: { [profileId]: "stat|string" } } }` (see `KeyAssetData` in `server/types/DroppedAssetTypes.ts`). Word Hunt's entry also holds the board date its scores belong to:
 
 ```
-dailyLeaderboard: { date: "YYYY-MM-DD", scores: { [profileId]: "displayName|score" } }
+wordhunt: { date: "YYYY-MM-DD", classic: { [profileId]: "displayName|score" }, golden: { … } }
 ```
 
-Each player keeps their best score of the day. A game is recorded when it ends (quit, timeout, or expired on the next load); the stored scores reset when the board date rolls over. Only the top 100 scores are kept (`server/utils/droppedAssets/cappedLeaderboard.ts`, shared with the Word Quest boards), so a player below 100th gets `me: null` from `GET /leaderboard`.
+Each player keeps their best score of the day. A game is recorded when it ends (quit, timeout, or expired on the next load); when the board date rolls over, the first score of the new day replaces the whole `wordhunt` entry, so every mode starts empty. Only the top 100 scores are kept (`server/utils/droppedAssets/cappedLeaderboard.ts`, shared with the Word Quest boards), so a player below 100th gets `me: null` from `GET /leaderboard`.
 
 ## API (`/api/wordhunt`)
 

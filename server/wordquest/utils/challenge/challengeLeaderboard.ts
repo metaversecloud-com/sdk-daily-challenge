@@ -3,7 +3,7 @@ import { writeCappedLeaderboardEntry } from "@utils/droppedAssets/cappedLeaderbo
 import type { ChallengeLeaderboardRow, ChallengeMode, ChallengeRun } from "@shared/wordquest/WordQuestTypes.js";
 import { Credentials } from "../../../types/index.js";
 import { getChallengeScore } from "./challenge.js";
-import { boardKey, isBetter, LeaderboardEntry, parseEntry, serializeEntry, sortEntries } from "./challengeRanking.js";
+import { isBetter, LeaderboardEntry, parseEntry, serializeEntry, sortEntries } from "./challengeRanking.js";
 
 // Orders two stored entries best first; unreadable entries go last
 const compareStored = (mode: ChallengeMode) => (a: string, b: string) => {
@@ -20,9 +20,8 @@ const compareStored = (mode: ChallengeMode) => (a: string, b: string) => {
  */
 export const recordChallengeResult = async (credentials: Credentials, run: ChallengeRun) => {
   const { profileId, displayName } = credentials;
-  const key = boardKey(run.mode);
   const droppedAsset = await getDroppedAsset(credentials);
-  const data = droppedAsset.dataObject as Record<string, any> | undefined;
+  const board = droppedAsset.dataObject?.wordquest?.[run.mode];
 
   const score = getChallengeScore(run);
   const result: LeaderboardEntry = {
@@ -33,14 +32,14 @@ export const recordChallengeResult = async (credentials: Credentials, run: Chall
     runs: 1,
   };
 
-  const existing = parseEntry(data?.[key]?.[profileId]);
+  const existing = parseEntry(board?.[profileId]);
   const best = existing && !isBetter(run.mode, result, existing) ? existing : result;
   const value = serializeEntry({ ...best, displayName, runs: (existing?.runs ?? 0) + 1 });
 
   await writeCappedLeaderboardEntry({
     droppedAsset,
-    path: key,
-    board: data?.[key],
+    path: `wordquest.${run.mode}`,
+    board,
     profileId,
     value,
     compare: compareStored(run.mode),
@@ -66,7 +65,7 @@ export const getChallengeLeaderboard = async (
   limit = 10,
 ): Promise<ChallengeLeaderboardRow[]> => {
   const droppedAsset = await getDroppedAsset(credentials);
-  const board = (droppedAsset.dataObject as Record<string, any> | undefined)?.[boardKey(mode)] ?? {};
+  const board = droppedAsset.dataObject?.wordquest?.[mode] ?? {};
 
   const entries = Object.values(board)
     .map(parseEntry)

@@ -89,7 +89,7 @@ const mockVisitor = (worldData: object, extra: object = {}) => {
   return visitor;
 };
 
-const mockAsset = (dataObject: object = { leaderboard: {}, timedLeaderboard: {}, oneshotLeaderboard: {} }) => {
+const mockAsset = (dataObject: object = { wordquest: { daily: {}, timed: {}, oneshot: {} } }) => {
   const asset = { dataObject, fetchDataObject: jest.fn(), updateDataObject: jest.fn().mockResolvedValue({}) };
   mockGetDroppedAsset.mockResolvedValue(asset);
   return asset;
@@ -300,7 +300,7 @@ describe("wordquest routes", () => {
 
     // Leaderboard: this player's entry only, using the data object getDroppedAsset already loaded
     expect(asset.fetchDataObject).not.toHaveBeenCalled();
-    expect(asset.updateDataObject).toHaveBeenCalledWith({ "leaderboard.p1": "Ann|1|1" }, {});
+    expect(asset.updateDataObject).toHaveBeenCalledWith({ "wordquest.daily.p1": "Ann|1|1" }, {});
   });
 
   test("POST /wordquest/guess rebuilds a player's leaderboard totals from their stats when they aren't on the board", async () => {
@@ -319,7 +319,7 @@ describe("wordquest routes", () => {
     await request(makeApp()).post("/api/wordquest/guess").query(baseCreds).send({ guess: "crane" });
 
     // 5 words in 2 + 3 + 3 + 6 + 1 = 15 guesses
-    expect(asset.updateDataObject).toHaveBeenCalledWith({ "leaderboard.p1": "Ann|5|15" }, {});
+    expect(asset.updateDataObject).toHaveBeenCalledWith({ "wordquest.daily.p1": "Ann|5|15" }, {});
   });
 
   test("POST /wordquest/guess grants Daily Devotion when today is the third day this week with a finished game", async () => {
@@ -418,7 +418,7 @@ describe("wordquest routes", () => {
     );
 
     expect(asset.updateDataObject).toHaveBeenCalledTimes(1);
-    expect(asset.updateDataObject).toHaveBeenCalledWith({ "oneshotLeaderboard.p1": "Ann|3|3||1" }, {});
+    expect(asset.updateDataObject).toHaveBeenCalledWith({ "wordquest.oneshot.p1": "Ann|3|3||1" }, {});
     expect(asset.fetchDataObject).not.toHaveBeenCalled();
   });
 
@@ -445,7 +445,7 @@ describe("wordquest routes", () => {
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ status: "timeout" });
     expect(visitor.updateDataObject).toHaveBeenCalledTimes(1);
-    expect(asset.updateDataObject).toHaveBeenCalledWith({ "timedLeaderboard.p1": "Ann|1|1|0|1" }, {});
+    expect(asset.updateDataObject).toHaveBeenCalledWith({ "wordquest.timed.p1": "Ann|1|1|0|1" }, {});
   });
 
   test("GET /game-state?game=wordquest includes both challenge runs and finishes one whose clock ran out", async () => {
@@ -474,7 +474,7 @@ describe("wordquest routes", () => {
     expect(res.status).toBe(200);
     expect(res.body.data.challenges.timed).toMatchObject({ mode: "timed", status: "timeout" });
     expect(res.body.data.challenges.oneshot).toMatchObject({ mode: "oneshot", status: "notStarted" });
-    expect(asset.updateDataObject).toHaveBeenCalledWith({ "timedLeaderboard.p1": "Ann|1|1|0|1" }, {});
+    expect(asset.updateDataObject).toHaveBeenCalledWith({ "wordquest.timed.p1": "Ann|1|1|0|1" }, {});
     // Opening a mode or its results needs no request, so one read covers the whole page.
     expect(mockGetVisitor).toHaveBeenCalledTimes(1);
   });

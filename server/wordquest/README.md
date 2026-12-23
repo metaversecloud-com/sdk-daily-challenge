@@ -213,3 +213,23 @@ Weeks run Monday–Sunday by the puzzle's UTC date (`week = floor((daysSince1970
 Only today's puzzle and today's challenge runs are kept: a new day's puzzle replaces the old one (guesses included), and runs from earlier days are cleared in the same write, so nothing grows from day to day.
 
 Challenge runs have a status of `"playing" | "complete" | "failed" | "timeout"`.
+
+### Key asset
+
+The key asset's data object (shared with Word Hunt, see `KeyAssetData` in `server/types/DroppedAssetTypes.ts`) is laid out `{ [game]: { [mode]: { [profileId]: "stat|string" } } }`, with app settings kept apart from the boards. Each board keeps only its top 100 players (`server/utils/droppedAssets/cappedLeaderboard.ts`).
+
+```ts
+{
+  wordquest: {
+    daily:   { [profileId]: "displayName|wordsCorrect|totalGuesses" },                // all-time daily puzzle totals
+    timed:   { [profileId]: "displayName|wordsSolved|totalGuesses|timeLeftMs|runs" }, // best run + attempts
+    oneshot: { [profileId]: "displayName|wordsSolved|totalGuesses||runs" },
+  },
+  wordhunt: { /* owned by Word Hunt */ },
+  settings: {
+    wordquest: { customAnswers: string[], customAnswersFileName: string | null }, // admin's uploaded answer list
+  },
+}
+```
+
+A player missing from `daily` (new, or dropped from the top 100) has their totals rebuilt from their visitor stats on their next game.
