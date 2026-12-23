@@ -16,7 +16,7 @@ import { standardizeError } from "@utils/standardizeError.js";
 import { Visitor } from "@utils/topiaInit.js";
 import { getActivityPath, readActivity, recordPlayedDay } from "@utils/weeklyActivity.js";
 import { Credentials } from "../../types/index.js";
-import { getGameFinishedAnalytics, recordGameFinished } from "./analytics.js";
+import { getGameFinishedAnalytics } from "./analytics.js";
 import { getNewBadgeNames, recordFinishedGame, recordFinishedGoldenGame } from "./badges.js";
 import { getWordHuntBadgeCatalog } from "./getWordHuntBadges.js";
 import { grantBadges } from "./grantBadges.js";
@@ -377,8 +377,6 @@ export const finishGame = async ({
     activity: played.isNewDay ? played.activity : undefined,
     analytics,
   });
-  // Recorded in the background; never fails or slows down the request.
-  void recordGameFinished(credentials, game);
   await grantBadges({ credentials, visitor, names: newBadges });
   return { newBadges: [...newBadges, ...devotionBadges], stats: nextStats };
 };

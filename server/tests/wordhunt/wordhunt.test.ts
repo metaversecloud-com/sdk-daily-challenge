@@ -30,8 +30,8 @@ jest.mock("@utils/index.js", () => ({
 // Granting badges needs the Topia ecosystem inventory; which badges are earned is covered by badges.test.ts.
 jest.mock("../../wordhunt/utils/grantBadges.js", () => ({ grantBadges: jest.fn() }));
 
-// The visitor the fast submit path saves with (Visitor.create makes no request to Topia), and the dropped asset
-// the analytics counters are added to (DroppedAsset.create also makes no request).
+// The visitor the fast submit path saves with (Visitor.create makes no request to Topia), and a dropped asset
+// controller so the tests can check that nothing writes analytics to the key asset.
 let mockVisitorForSave: any;
 const mockAnalyticsAsset = { incrementDataObjectValue: jest.fn().mockResolvedValue({}) };
 jest.mock("@utils/topiaInit.js", () => ({
@@ -748,22 +748,16 @@ describe("wordhunt analytics", () => {
     clearGameCache();
   });
 
-  // Recording runs in the background, so let it finish before checking.
-  const flushBackgroundWork = () => new Promise((resolve) => setImmediate(resolve));
-  const incrementedCounters = () =>
-    Object.fromEntries(
-      mockAnalyticsAsset.incrementDataObjectValue.mock.calls.map(([path, amount]: any[]) => [path, amount]),
-    );
-
-  test("starting a game counts it for today's board", async () => {
-    mockVisitorWithGame(null);
+  test("starting a game records the Topia event with the save and writes nothing to the key asset", async () => {
+    const visitor = mockVisitorWithGame(null);
     await request(makeApp()).post("/api/wordhunt/start").query(baseCreds);
-    await flushBackgroundWork();
 
-    expect(incrementedCounters()).toEqual({ [`wordHuntAnalytics.${getBoardDate()}.gamesStarted`]: 1 });
+    const [, options] = visitor.updateDataObject.mock.calls[0];
+    expect(options.analytics.map((event: any) => event.analyticName)).toEqual(["starts"]);
+    expect(mockAnalyticsAsset.incrementDataObjectValue).not.toHaveBeenCalled();
   });
 
-  test("ending a game records the Topia events with the save, and the day's counters", async () => {
+  test("ending a game records the Topia events with the save", async () => {
     const foundWords = [
       { word: "planets", points: 1200 },
       { word: "cat", points: 200 },
@@ -776,7 +770,6 @@ describe("wordhunt analytics", () => {
       .post("/api/wordhunt/end")
       .query({ ...baseCreds, profileId: "p1" })
       .send({ gameId: "game-1" });
-    await flushBackgroundWork();
 
     const [, options] = visitor.updateDataObject.mock.calls[0];
     const events = Object.fromEntries(options.analytics.map((event: any) => [event.analyticName, event]));
@@ -791,70 +784,7 @@ describe("wordhunt analytics", () => {
       .map((event: any) => event.uniqueKey);
     expect(badgeKeys.sort()).toEqual(["p1-Big Word Catcher", "p1-Rookie Sleuth"]);
 
-    const counters = incrementedCounters();
-    const day = "wordHuntAnalytics.2026-01-01";
-    expect(counters).toMatchObject({
-      [`${day}.gamesCompleted`]: 1,
-      [`${day}.gamesQuit`]: 1,
-      [`${day}.wordsFound`]: 2,
-      [`${day}.pointsScored`]: 1400,
-      [`${day}.longWordsFound`]: 1,
-    });
-    expect(counters[`${day}.secondsPlayed`]).toBeGreaterThanOrEqual(45);
-  });
-
-  test("a counter that fails to save never fails the player's request", async () => {
-    mockVisitorWithGame(null);
-    mockAnalyticsAsset.incrementDataObjectValue.mockRejectedValueOnce(new Error("Topia unavailable"));
-    const res = await request(makeApp()).post("/api/wordhunt/start").query(baseCreds);
-    await flushBackgroundWork();
-
-    expect(res.status).toBe(200);
-  });
-
-  test("GET /wordhunt/admin/analytics is refused for non-admins", async () => {
-    mockVisitorWithGame(null);
-    const res = await request(makeApp()).get("/api/wordhunt/admin/analytics").query(baseCreds);
-    expect(res.status).toBe(403);
-  });
-
-  test("GET /wordhunt/admin/analytics returns daily stats with rates and averages", async () => {
-    mockVisitorWithGame(null, { isAdmin: true });
-    const today = getBoardDate();
-    mockGetDroppedAsset.mockResolvedValue({
-      dataObject: {
-        wordHuntAnalytics: {
-          [today]: { gamesStarted: 4, gamesCompleted: 3, gamesTimedOut: 3, wordsFound: 30, pointsScored: 9000 },
-        },
-      },
-    });
-    const res = await request(makeApp())
-      .get("/api/wordhunt/admin/analytics")
-      .query({ ...baseCreds, days: 3 });
-
-    expect(res.status).toBe(200);
-    expect(res.body.data.days).toHaveLength(3);
-    expect(res.body.data.days[0]).toMatchObject({
-      date: today,
-      gamesStarted: 4,
-      completionRate: 0.75,
-      averageWordsFound: 10,
-      averageScore: 3000,
-    });
-    expect(res.body.data.totals).toMatchObject({ gamesStarted: 4, gamesCompleted: 3 });
-  });
-
-  test("GET /wordhunt/admin/analytics defaults to 7 days and allows at most 90", async () => {
-    mockVisitorWithGame(null, { isAdmin: true });
-    mockGetDroppedAsset.mockResolvedValue({ dataObject: {} });
-    const app = makeApp();
-    const byDefault = await request(app).get("/api/wordhunt/admin/analytics").query(baseCreds);
-    const tooMany = await request(app)
-      .get("/api/wordhunt/admin/analytics")
-      .query({ ...baseCreds, days: 1000 });
-
-    expect(byDefault.body.data.days).toHaveLength(7);
-    expect(tooMany.body.data.days).toHaveLength(90);
+    expect(mockAnalyticsAsset.incrementDataObjectValue).not.toHaveBeenCalled();
   });
 
   test("an admin's replay after resetting their play isn't counted", async () => {
@@ -871,21 +801,19 @@ describe("wordhunt analytics", () => {
       .post("/api/wordhunt/end")
       .query(baseCreds)
       .send({ gameId: started.body.data.game.gameId });
-    await flushBackgroundWork();
 
     expect(ended.body.data.game.endedAt).not.toBeNull();
     const [, options] = mockVisitorForSave.updateDataObject.mock.calls[0];
     expect(options).toEqual({});
-    expect(mockAnalyticsAsset.incrementDataObjectValue).not.toHaveBeenCalled();
   });
 
   test("a reset on an earlier day doesn't make today's game a replay", async () => {
-    mockVisitorWithGame(null, { isAdmin: true, replayDate: "2020-01-01" });
+    const visitor = mockVisitorWithGame(null, { isAdmin: true, replayDate: "2020-01-01" });
     const res = await request(makeApp()).post("/api/wordhunt/start").query(baseCreds);
-    await flushBackgroundWork();
 
     expect(res.body.data.game.isReplay).toBeUndefined();
-    expect(incrementedCounters()).toEqual({ [`wordHuntAnalytics.${getBoardDate()}.gamesStarted`]: 1 });
+    const [, options] = visitor.updateDataObject.mock.calls[0];
+    expect(options.analytics.map((event: any) => event.analyticName)).toEqual(["starts"]);
   });
 });
 
@@ -944,13 +872,7 @@ describe("wordhunt golden letter mode", () => {
     expect(Object.keys(update)).toEqual([`${DATA_KEY}.wordhunt.golden.game`]);
     // Counted in the shared "starts" (both modes) and in "goldenStarts".
     expect(options.analytics.map((event: any) => event.analyticName)).toEqual(["starts", "goldenStarts"]);
-    expect(incrementedGolden()).toEqual({ [`wordHuntGoldenAnalytics.${getBoardDate()}.gamesStarted`]: 1 });
   });
-
-  const incrementedGolden = () =>
-    Object.fromEntries(
-      mockAnalyticsAsset.incrementDataObjectValue.mock.calls.map(([path, amount]: any[]) => [path, amount]),
-    );
 
   test("golden words score double with a streak bonus; a non-golden word resets the streak", async () => {
     const visitor = mockGoldenVisitor(goldenGame());
@@ -1031,13 +953,7 @@ describe("wordhunt golden letter mode", () => {
       { goldenDailyLeaderboard: { date: getBoardDate(), scores: { p1: "Ann|1600" } } },
       {},
     );
-    const counters = incrementedGolden();
-    const day = `wordHuntGoldenAnalytics.${getBoardDate()}`;
-    expect(counters).toMatchObject({
-      [`${day}.gamesCompleted`]: 1,
-      [`${day}.goldenLetterWordsFound`]: 2,
-      [`${day}.goalsBronze`]: 1,
-    });
+    expect(mockAnalyticsAsset.incrementDataObjectValue).not.toHaveBeenCalled();
   });
 
   test("GET /game-state reports both modes, so the start screen can show each one", async () => {
@@ -1089,30 +1005,6 @@ describe("wordhunt golden letter mode", () => {
       .query({ ...baseCreds, game: "wordhunt", mode: "golden" })
       .send({ gameId: "game-1" });
     expect(res.body.data.newBadges).toEqual(["Gold Rush!", "Midas Touch"]);
-  });
-
-  test("admin stats add both modes together by default, or show one mode", async () => {
-    mockVisitorWithGame(null, { isAdmin: true });
-    const today = getBoardDate();
-    mockGetDroppedAsset.mockResolvedValue({
-      dataObject: {
-        wordHuntAnalytics: { [today]: { gamesStarted: 4, gamesCompleted: 4, wordsFound: 40 } },
-        wordHuntGoldenAnalytics: {
-          [today]: { gamesStarted: 2, gamesCompleted: 1, wordsFound: 20, goldenLetterWordsFound: 6 },
-        },
-      },
-    });
-    const app = makeApp();
-    const get = (mode?: string) =>
-      request(app)
-        .get("/api/wordhunt/admin/analytics")
-        .query({ ...baseCreds, days: 1, ...(mode && { mode }) });
-
-    expect((await get()).body.data.totals).toMatchObject({ gamesStarted: 6, gamesCompleted: 5, averageWordsFound: 12 });
-    expect((await get("all")).body.data.totals.gamesStarted).toBe(6);
-    expect((await get("classic")).body.data.totals).toMatchObject({ gamesStarted: 4, averageWordsFound: 10 });
-    expect((await get("golden")).body.data.totals).toMatchObject({ gamesStarted: 2, averageGoldenLetterWords: 6 });
-    expect((await get("turbo")).status).toBe(400);
   });
 
   test("a golden game at the top of its leaderboard doesn't earn the classic CROWN!", async () => {

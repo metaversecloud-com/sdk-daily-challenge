@@ -19,25 +19,16 @@ import http from "http";
 import { randomUUID } from "crypto";
 import {
   WORD_HUNT_MODES,
-  WordHuntAnalyticsCounters,
   WordHuntGame,
   WordHuntMode,
   WordHuntModeStatus,
   WordHuntStats,
   WordHuntSubmitResult,
 } from "@shared/wordhunt/WordHuntTypes.js";
-import { getMedal, isGoldenWord, scoreGoldenWord } from "@shared/wordhunt/golden.js";
-import {
-  buildAnalyticsResponse,
-  combineStoredCounters,
-  getFinishedGameIncrements,
-  MAX_ANALYTICS_DAYS,
-  toCounters,
-} from "../utils/analyticsSummary.js";
+import { scoreGoldenWord } from "@shared/wordhunt/golden.js";
 import {
   buildBadgeList,
   getNewBadgeNames,
-  LONG_WORD_LENGTH,
   recordFinishedGame,
   recordFinishedGoldenGame,
   toBadgeCatalog,
@@ -91,38 +82,8 @@ const leaderboards = Object.fromEntries(
   WORD_HUNT_MODES.map((mode) => [mode, { date: "", scores: new Map<string, { name: string; score: number }>() }]),
 ) as Record<WordHuntMode, { date: string; scores: Map<string, { name: string; score: number }> }>;
 
-// Per-mode, per-day analytics counters, same shape as the real server's on the dropped asset.
-const analytics = Object.fromEntries(WORD_HUNT_MODES.map((mode) => [mode, {}])) as Record<
-  WordHuntMode,
-  Record<string, WordHuntAnalyticsCounters>
->;
-const addToAnalytics = (mode: WordHuntMode, date: string, increments: Partial<WordHuntAnalyticsCounters>) => {
-  const counters = (analytics[mode][date] ??= toCounters(undefined));
-  for (const [name, amount] of Object.entries(increments)) counters[name as keyof WordHuntAnalyticsCounters] += amount;
-};
 // Board date each visitor last used "Reset my play" on; their later games that day are replays (not counted).
 const replayDates = new Map<string, string>();
-const recordFinishAnalytics = (game: WordHuntGame) => {
-  if (game.isReplay) return;
-  const mode = getGameMode(game);
-  addToAnalytics(
-    mode,
-    game.board.date,
-    getFinishedGameIncrements({
-      wordsFound: game.foundWords.length,
-      score: game.score,
-      secondsPlayed: Math.round(((game.endedAt ?? game.endsAt) - game.startedAt) / 1000),
-      endReason: game.endReason,
-      longWordsFound: game.foundWords.filter(({ word }) => word.length >= LONG_WORD_LENGTH).length,
-      foundWordOfTheDay: game.foundWords.some(({ word }) => word === getWordOfTheDay(game.board.date, mode)?.word),
-      ...(mode === "golden" && {
-        goldenLetterWordsFound: game.foundWords.filter(({ word }) => isGoldenWord(word, game.board.goldenLetter))
-          .length,
-        medal: getMedal(game.score, game.board.goals),
-      }),
-    }),
-  );
-};
 
 // Each finished game is recorded once, like the real server, so an admin clearing the board isn't undone by the next fetch.
 const recordedGameIds = new Set<string>();
@@ -247,16 +208,6 @@ const server = http.createServer((req, res) => {
         for (const leaderboard of Object.values(leaderboards)) leaderboard.scores.clear();
         return ok(getLeaderboard(visitorId, "classic"));
 
-      case "GET /api/wordhunt/admin/analytics": {
-        if (!IS_ADMIN) return sendJson(res, 403, { success: false, error: "Only world admins can do that." });
-        const requested = Number(url.searchParams.get("days"));
-        const days = Number.isInteger(requested) && requested > 0 ? Math.min(requested, MAX_ANALYTICS_DAYS) : 7;
-        // Both modes together unless a single mode is asked for.
-        const statsMode = url.searchParams.get("mode") ?? "all";
-        const stored = statsMode === "all" ? combineStoredCounters(Object.values(analytics)) : analytics[mode];
-        return ok(buildAnalyticsResponse(stored, getBoardDate(), days));
-      }
-
       case "POST /api/wordhunt/admin/reset-play":
         if (!IS_ADMIN) return sendJson(res, 403, { success: false, error: "Only world admins can do that." });
         for (const forMode of WORD_HUNT_MODES) games.delete(getGameKey(visitorId, forMode));
@@ -289,7 +240,6 @@ const server = http.createServer((req, res) => {
             foundWords: [],
           };
           games.set(gameKey, game);
-          if (!game.isReplay) addToAnalytics(mode, game.board.date, { gamesStarted: 1 });
         }
         return ok({ board, game, validWords: getValidWords(game), mode, modes: getModes(visitorId) });
       }
@@ -342,7 +292,6 @@ const server = http.createServer((req, res) => {
           game.endReason = isQuit ? "quit" : "timeout";
           recordScore(visitorId, displayName, game);
           newBadges = recordFinish(visitorId, game);
-          recordFinishAnalytics(game);
         }
         return ok({
           board,

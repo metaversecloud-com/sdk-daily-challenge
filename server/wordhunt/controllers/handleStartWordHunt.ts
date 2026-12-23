@@ -11,7 +11,7 @@ import {
   isGameActive,
   saveGame,
 } from "../utils/gameState.js";
-import { getGameStartedAnalytics, recordGameStarted } from "../utils/analytics.js";
+import { getGameStartedAnalytics } from "../utils/analytics.js";
 import { parseMode, UNKNOWN_MODE_ERROR } from "../utils/mode.js";
 import { getRevealedWordOfTheDay } from "../utils/wordOfTheDay.js";
 
@@ -63,8 +63,6 @@ export const handleStartWordHunt = async (req: Request, res: Response) => {
       // After an admin resets their play, their later games on this board are replays (left out of analytics).
       game = createGame(board, Date.now(), replayDate === board.date, mode);
       await saveGame({ credentials, visitor, game, analytics: getGameStartedAnalytics(credentials, game) });
-      // Recorded in the background; never fails or slows down the request.
-      void recordGameStarted(credentials, game);
     }
 
     const data: WordHuntGameStateResponse = {

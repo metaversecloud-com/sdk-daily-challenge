@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 // types
 import { WordHuntPageState } from "@shared/wordhunt/WordHuntTypes";
@@ -9,7 +9,6 @@ import { backendAPI, getErrorMessage } from "@/utils";
 
 // components
 import { ConfirmationModal } from "@/components/ConfirmationModal";
-import { WordHuntAdminStats } from "./WordHuntAdminStats";
 
 type AdminAction = "clear-leaderboard" | "reset-play";
 
@@ -41,30 +40,11 @@ interface WordHuntAdminProps {
  * and the server checks again on every action.
  */
 export const WordHuntAdmin = ({ canResetPlay, onLeaderboardCleared, onPlayReset }: WordHuntAdminProps) => {
-  const statsButtonRef = useRef<HTMLButtonElement>(null);
-  // Set when the stats view closes, so focus returns to the "View stats" button that opened it.
-  const returnFocusToStatsRef = useRef(false);
-
   const [pendingAction, setPendingAction] = useState<AdminAction | null>(null);
-  const [showStats, setShowStats] = useState(false);
   // The action whose request is in flight; both action buttons are disabled until it finishes.
   const [busyAction, setBusyAction] = useState<AdminAction | null>(null);
   const isBusy = busyAction !== null;
   const [status, setStatus] = useState<{ text: string; isError: boolean } | null>(null);
-
-  // The "View stats" button disappears while the stats view is open, so put focus back on it when the view closes.
-  // (The stats view focuses its own heading; the confirmation modal returns focus to its opener itself.)
-  useEffect(() => {
-    if (!showStats && returnFocusToStatsRef.current) {
-      statsButtonRef.current?.focus();
-      returnFocusToStatsRef.current = false;
-    }
-  }, [showStats]);
-
-  const closeStats = () => {
-    returnFocusToStatsRef.current = true;
-    setShowStats(false);
-  };
 
   const runAction = async (action: AdminAction) => {
     setBusyAction(action);
@@ -86,59 +66,41 @@ export const WordHuntAdmin = ({ canResetPlay, onLeaderboardCleared, onPlayReset 
 
   return (
     <div className="wh-admin">
-      {showStats ? (
-        <WordHuntAdminStats onBack={closeStats} />
-      ) : (
-        <>
-          <section className="wh-admin-section" aria-labelledby="wh-admin-stats">
-            <h4 className="h4" id="wh-admin-stats">
-              Stats
-            </h4>
-            <p className="p3">Games started, completion rate, and average words and score per day.</p>
-            <button ref={statsButtonRef} type="button" className="btn dc-btn" onClick={() => setShowStats(true)}>
-              View stats
-            </button>
-          </section>
+      <section className="wh-admin-section" aria-labelledby="wh-admin-leaderboard">
+        <h4 className="h4" id="wh-admin-leaderboard">
+          Today's leaderboard
+        </h4>
+        <p className="p3">Remove every score from today's leaderboard.</p>
+        <button
+          type="button"
+          className="btn dc-btn dc-btn-danger"
+          disabled={isBusy}
+          onClick={() => setPendingAction("clear-leaderboard")}
+        >
+          {busyAction === "clear-leaderboard" ? "Working…" : "Clear leaderboard"}
+        </button>
+      </section>
 
-          <div className="dc-divider" />
-
-          <section className="wh-admin-section" aria-labelledby="wh-admin-leaderboard">
-            <h4 className="h4" id="wh-admin-leaderboard">
-              Today's leaderboard
-            </h4>
-            <p className="p3">Remove every score from today's leaderboard.</p>
-            <button
-              type="button"
-              className="btn dc-btn dc-btn-danger"
-              disabled={isBusy}
-              onClick={() => setPendingAction("clear-leaderboard")}
-            >
-              {busyAction === "clear-leaderboard" ? "Working…" : "Clear leaderboard"}
-            </button>
-          </section>
-
-          <div className="dc-divider" />
-          <section className="wh-admin-section" aria-labelledby="wh-admin-play">
-            <h4 className="h4" id="wh-admin-play">
-              Your game today
-            </h4>
-            <p className="p3" id="wh-admin-play-description">
-              {canResetPlay
-                ? "Delete your games for today so you can test the board again."
-                : "Finish or exit the game you're playing before resetting it."}
-            </p>
-            <button
-              type="button"
-              className="btn dc-btn"
-              aria-describedby="wh-admin-play-description"
-              disabled={!canResetPlay || isBusy}
-              onClick={() => setPendingAction("reset-play")}
-            >
-              {busyAction === "reset-play" ? "Working…" : "Reset my play"}
-            </button>
-          </section>
-        </>
-      )}
+      <div className="dc-divider" />
+      <section className="wh-admin-section" aria-labelledby="wh-admin-play">
+        <h4 className="h4" id="wh-admin-play">
+          Your game today
+        </h4>
+        <p className="p3" id="wh-admin-play-description">
+          {canResetPlay
+            ? "Delete your games for today so you can test the board again."
+            : "Finish or exit the game you're playing before resetting it."}
+        </p>
+        <button
+          type="button"
+          className="btn dc-btn"
+          aria-describedby="wh-admin-play-description"
+          disabled={!canResetPlay || isBusy}
+          onClick={() => setPendingAction("reset-play")}
+        >
+          {busyAction === "reset-play" ? "Working…" : "Reset my play"}
+        </button>
+      </section>
 
       {pendingAction && (
         <ConfirmationModal

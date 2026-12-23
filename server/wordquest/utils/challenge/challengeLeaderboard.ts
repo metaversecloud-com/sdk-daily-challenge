@@ -1,12 +1,22 @@
 import { errorHandler, getDroppedAsset } from "@utils/index.js";
+import { writeCappedLeaderboardEntry } from "@utils/droppedAssets/cappedLeaderboard.js";
 import type { ChallengeLeaderboardRow, ChallengeMode, ChallengeRun } from "@shared/wordquest/WordQuestTypes.js";
 import { Credentials } from "../../../types/index.js";
 import { getChallengeScore } from "./challenge.js";
 import { boardKey, isBetter, LeaderboardEntry, parseEntry, serializeEntry, sortEntries } from "./challengeRanking.js";
 
+// Orders two stored entries best first; unreadable entries go last
+const compareStored = (mode: ChallengeMode) => (a: string, b: string) => {
+  const entryA = parseEntry(a);
+  const entryB = parseEntry(b);
+  if (!entryA || !entryB) return entryA ? -1 : entryB ? 1 : 0;
+  return isBetter(mode, entryA, entryB) ? -1 : isBetter(mode, entryB, entryA) ? 1 : 0;
+};
+
 /**
  * Keeps the player's best run on the mode's board and counts every attempt. getDroppedAsset makes sure the board map
- * exists, so writing only this player's entry (a dot-path) is enough.
+ * exists, so writing only this player's entry (a dot-path) is enough until the board holds 100 players; after that
+ * only the top 100 are kept (see writeCappedLeaderboardEntry).
  */
 export const recordChallengeResult = async (credentials: Credentials, run: ChallengeRun) => {
   const { profileId, displayName } = credentials;
@@ -27,7 +37,14 @@ export const recordChallengeResult = async (credentials: Credentials, run: Chall
   const best = existing && !isBetter(run.mode, result, existing) ? existing : result;
   const value = serializeEntry({ ...best, displayName, runs: (existing?.runs ?? 0) + 1 });
 
-  await droppedAsset.updateDataObject({ [`${key}.${profileId}`]: value }, {});
+  await writeCappedLeaderboardEntry({
+    droppedAsset,
+    path: key,
+    board: data?.[key],
+    profileId,
+    value,
+    compare: compareStored(run.mode),
+  });
 };
 
 // Never lets a leaderboard problem break the game

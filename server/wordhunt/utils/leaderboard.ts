@@ -6,26 +6,30 @@ import {
   WordHuntLeaderboardResponse,
 } from "@shared/wordhunt/WordHuntTypes.js";
 import { errorHandler } from "@utils/errorHandler.js";
+import { writeCappedLeaderboardEntry } from "@utils/droppedAssets/cappedLeaderboard.js";
 import { getDroppedAsset } from "@utils/droppedAssets/getDroppedAsset.js";
 import { standardizeError } from "@utils/standardizeError.js";
 import { Credentials } from "../../types/index.js";
 import { getBoardDate } from "./board.js";
 import { LEADERBOARD_SIZE } from "./constants.js";
 
-/**
- * Parses `{ [profileId]: "displayName|score" }` into entries ranked by score (highest first),
- * with ties broken alphabetically by name so the order is stable.
- */
+/** Splits a stored `"displayName|score"` value. */
+const parseScore = (value: string) => {
+  const [name = "", scoreText = "0"] = (value || "").split("|");
+  return { name, score: parseInt(scoreText, 10) || 0 };
+};
+
+/** Orders by score (highest first), with ties broken alphabetically by name so the order is stable. */
+const compareScores = (a: { name: string; score: number }, b: { name: string; score: number }) =>
+  b.score - a.score || a.name.localeCompare(b.name);
+
+/** Parses `{ [profileId]: "displayName|score" }` into entries ranked by score (highest first). */
 export const parseLeaderboard = (scores?: Record<string, string>): WordHuntLeaderboardEntry[] => {
   if (!scores) return [];
 
-  const entries = Object.entries(scores).map(([profileId, value]) => {
-    const [name = "", scoreText = "0"] = (value || "").split("|");
-    return { profileId, name, score: parseInt(scoreText, 10) || 0 };
-  });
-
-  return entries
-    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+  return Object.entries(scores)
+    .map(([profileId, value]) => ({ profileId, ...parseScore(value) }))
+    .sort(compareScores)
     .map((entry, index) => ({ ...entry, rank: index + 1 }));
 };
 
@@ -58,7 +62,8 @@ export const getDailyLeaderboard = async (
  *
  *   dailyLeaderboard: { date: "YYYY-MM-DD", scores: { [profileId]: "displayName|score" } }
  *
- * When the stored date is not today's, the previous day's scores are discarded. Returns today's scores as they are
+ * When the stored date is not today's, the previous day's scores are discarded. Only the top 100 scores are kept
+ * (see writeCappedLeaderboardEntry). Returns today's scores as they are
  * after recording (null when the game doesn't count for today's board), so callers can check the leader without
  * reading the asset again.
  */
@@ -85,8 +90,14 @@ export const recordDailyScore = async ({
       const scores = stored.scores ?? {};
       const previousScore = parseInt((scores[profileId] || "").split("|")[1], 10) || 0;
       if (previousScore >= game.score) return scores;
-      await droppedAsset.updateDataObject({ [`${key}.scores.${profileId}`]: entry }, {});
-      return { ...scores, [profileId]: entry };
+      return await writeCappedLeaderboardEntry({
+        droppedAsset,
+        path: `${key}.scores`,
+        board: scores,
+        profileId,
+        value: entry,
+        compare: (a, b) => compareScores(parseScore(a), parseScore(b)),
+      });
     }
 
     const scores = { [profileId]: entry };

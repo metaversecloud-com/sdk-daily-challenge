@@ -7,7 +7,7 @@ const DEFAULT_MAPS = ["leaderboard", "timedLeaderboard", "oneshotLeaderboard"] a
 /**
  * Fetches the key asset's data object (assigned to droppedAsset.dataObject) and adds any missing default map.
  * Missing maps are added with updateDataObject so nothing already stored (custom answers, other games'
- * leaderboards, analytics counters) is replaced; setDataObject is only used when the data object is empty.
+ * leaderboards) is replaced; setDataObject is only used when the data object is empty.
  * The lock id is rounded to the minute, so two requests setting it up at once can't both write.
  */
 export const initializeDroppedAssetDataObject = async (droppedAsset: IDroppedAsset) => {

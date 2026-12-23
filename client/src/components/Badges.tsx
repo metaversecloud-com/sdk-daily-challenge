@@ -86,10 +86,7 @@ export const Badges = ({ sections }: BadgesProps) => {
             {groups.map(({ id: groupId, label, badges }) => {
               const groupHeadingId = `${headingId}-${groupId}`;
               return (
-                <div
-                  key={groupId}
-                  {...(showGroupHeadings && { "role": "group", "aria-labelledby": groupHeadingId })}
-                >
+                <div key={groupId} {...(showGroupHeadings && { "role": "group", "aria-labelledby": groupHeadingId })}>
                   {showGroupHeadings && label && (
                     <h3 id={groupHeadingId} className="p2 dc-badge-heading">
                       {label}

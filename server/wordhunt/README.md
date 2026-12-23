@@ -26,11 +26,11 @@ Picked on the start screen. Each mode has its own daily board (its own seed), on
   - **Goals**: bronze/silver/gold are the points from the board's 8/15/25 easiest words (shortest, then most common), with golden words doubled, rounded to 100 (`getGoals`). Shown on the start screen, during play, and as a medal on the results screen.
   - **Look**: the same colors as Classic on every screen (including Badges); only golden tiles and golden badges get gold accents (`--wh-golden-ring` in `client/src/styles/tokens.css`).
   - **Golden badges** (in the same Badges tab, under "Golden Letter"): **Gold Rush!** (5 golden words in a row in one game) and **Midas Touch** (10 golden words in one game). Golden games only update two golden bests on the player's stats (`goldenBestStreak`, `goldenMostWords`), so they never count toward the classic badges, games played, scores, or streaks. Like the other badges, they're defined by their ecosystem inventory items (slugs `gold-rush` and `midas-touch`, `mode: "golden"`).
-  - **Kept separate from classic**: saved under `<urlSlug>-<sceneDropId>.wordhunt.golden`, ranked on `goldenDailyLeaderboard`, and counted in `wordHuntGoldenAnalytics`.
+  - **Kept separate from classic**: saved under `<urlSlug>-<sceneDropId>.wordhunt.golden`, ranked on `goldenDailyLeaderboard`, and counted in prefixed Topia events (below).
 
-**Analytics count both modes.** Every game records the shared Topia events (`starts`, `completions`, …), so dashboard totals include both modes; golden games also record prefixed copies (`goldenStarts`, `goldenCompletions`, …) plus golden-only ones (`goldenLetterWordsFound`, `golden<Medal>Goals`), so golden can be viewed on its own (classic alone = shared total minus golden). The admin stats view and `GET /admin/analytics` add both modes together by default (`?mode=all`), or show one mode (`?mode=classic|golden`).
+**Analytics count both modes.** Every game records the shared Topia events (`starts`, `completions`, …), so dashboard totals include both modes; golden games also record prefixed copies (`goldenStarts`, `goldenCompletions`, …) plus golden-only ones (`goldenLetterWordsFound`, `golden<Medal>Goals`), so golden can be viewed on its own (classic alone = shared total minus golden).
 
-Opening Word Hunt resumes a game in progress in either mode, shows the results once both modes are played today, and otherwise shows the start screen. Admin **Reset my play** resets both modes, **Clear leaderboard** clears both, and the stats view has a mode filter.
+Opening Word Hunt resumes a game in progress in either mode, shows the results once both modes are played today, and otherwise shows the start screen. Admin **Reset my play** resets both modes, and **Clear leaderboard** clears both.
 
 ## How it works
 
@@ -69,7 +69,7 @@ Stored on the dropped asset's data object (same pattern as the Escape Room leade
 dailyLeaderboard: { date: "YYYY-MM-DD", scores: { [profileId]: "displayName|score" } }
 ```
 
-Each player keeps their best score of the day. A game is recorded when it ends (quit, timeout, or expired on the next load); the stored scores reset when the board date rolls over.
+Each player keeps their best score of the day. A game is recorded when it ends (quit, timeout, or expired on the next load); the stored scores reset when the board date rolls over. Only the top 100 scores are kept (`server/utils/droppedAssets/cappedLeaderboard.ts`, shared with the Word Quest boards), so a player below 100th gets `me: null` from `GET /leaderboard`.
 
 ## API (`/api/wordhunt`)
 
@@ -83,22 +83,18 @@ Opening Word Hunt makes one request, the shared `GET /api/game-state?game=wordhu
 | GET    | `/leaderboard`             | –                  | `{ date, entries, me }` — today's top 10 scores and the caller's own rank                                    |
 | POST   | `/admin/clear-leaderboard` | –                  | Today's (now empty) leaderboard. World admins only (403 otherwise)                                           |
 | POST   | `/admin/reset-play`        | –                  | `{ board, game: null }` — deletes the admin's own game for today so they can play again. World admins only   |
-| GET    | `/admin/analytics?days=7`  | –                  | Daily stats for the last `days` board days (default 7, max 90), newest first, plus totals. World admins only |
 
 All responses are `{ success: true, data }`.
 
 ## Analytics
 
-Recorded two ways, both without slowing down or failing a player's request:
+Word Hunt records **Topia analytics events** only (Topia dashboard), attached to saves the game already makes, so they cost no extra requests and never fail a player's request. Each is counted once per game (`uniqueKey: <profileId>-<gameId>`): `starts`, `completions`, `quits` / `timeouts`, `wordsFound` / `pointsScored` / `longWordsFound` (with `incrementBy`), `wordOfTheDayFound`, plus `badgesAwarded` once per player per badge.
 
-- **Topia analytics events** (Topia dashboard), attached to saves the game already makes, so they cost no extra requests. Each is counted once per game (`uniqueKey: <profileId>-<gameId>`): `starts`, `completions`, `quits` / `timeouts`, `wordsFound` / `pointsScored` / `longWordsFound` (with `incrementBy`), `wordOfTheDayFound`, plus `badgesAwarded` once per player per badge.
-- **Per-day counters** on the dropped asset under `wordHuntAnalytics.<board date>` (`utils/analytics.ts`), added with atomic `incrementDataObjectValue` calls in the background: `gamesStarted`, `gamesCompleted`, `gamesQuit`, `gamesTimedOut`, `gamesWithNoWords`, `wordsFound`, `pointsScored`, `secondsPlayed`, `longWordsFound`, `wordOfTheDayFound`.
-
-`GET /admin/analytics` reads the counters and adds `completionRate`, `quitRate`, `averageWordsFound`, `averageScore`, `averageSecondsPlayed`, and `wordOfTheDayFindRate` (averages are per finished game; rates are `null` on days with no games). Games are counted on their board's date. Admin replays (an admin's games after "Reset my play", marked `isReplay`) are left out of both the Topia events and the counters; they still count on the leaderboard and toward the admin's own stats and badges. Admins can see the stats in the admin popup (**View stats**: totals plus a row per day for the last 7, 30, or 90 days). Counters are kept indefinitely (about a dozen numbers per day).
+Nothing analytics-related is stored on the key asset's data object, so it doesn't grow with every day played. Admin replays (an admin's games after "Reset my play", marked `isReplay`) send no events; they still count on the leaderboard and toward the admin's own stats and badges.
 
 ## Admin tools
 
-World admins see the standard admin gear in the page header. It opens the admin view, where they can **view stats**, **clear today's leaderboard**, or **reset their own play for today** (disabled while a game is in progress), so they can test the board repeatedly. `GET /game-state` returns `isAdmin`, which only controls whether the button is shown; each admin route checks admin status with Topia (`Visitor.get`) itself. Resetting keeps the admin's lifetime stats and badges, so repeated test games still count toward them. On the dev mock server everyone is an admin unless `WORDHUNT_MOCK_ADMIN=false`.
+World admins see the standard admin gear in the page header. It opens the admin view, where they can **clear today's leaderboard**, or **reset their own play for today** (disabled while a game is in progress), so they can test the board repeatedly. `GET /game-state` returns `isAdmin`, which only controls whether the button is shown; each admin route checks admin status with Topia (`Visitor.get`) itself. Resetting keeps the admin's lifetime stats and badges, so repeated test games still count toward them. On the dev mock server everyone is an admin unless `WORDHUNT_MOCK_ADMIN=false`.
 
 ## Not yet implemented (quality-of-life features)
 

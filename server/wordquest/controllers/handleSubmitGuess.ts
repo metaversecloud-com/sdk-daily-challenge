@@ -73,7 +73,7 @@ export const handleSubmitGuess = async (req: Request, res: Response) => {
 
     if (isOver) {
       try {
-        await recordLeaderboardResult(credentials, status === "won", guesses.length);
+        await recordLeaderboardResult(credentials, status === "won", guesses.length, stats);
       } catch (error) {
         // The game is already saved, so a leaderboard failure shouldn't fail the guess
         errorHandler({ error, functionName: "handleSubmitGuess", message: "Error recording leaderboard result" });

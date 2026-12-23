@@ -303,6 +303,25 @@ describe("wordquest routes", () => {
     expect(asset.updateDataObject).toHaveBeenCalledWith({ "leaderboard.p1": "Ann|1|1" }, {});
   });
 
+  test("POST /wordquest/guess rebuilds a player's leaderboard totals from their stats when they aren't on the board", async () => {
+    // 4 earlier wins (in 2, 3, 3, and 6 guesses) but no leaderboard entry, e.g. after dropping out of the top 100
+    mockVisitor({
+      wordquest: {
+        date: getTodayDateString(),
+        targetWord: "CRANE",
+        guesses: [],
+        status: "playing",
+        stats: { ...makeStats(), gamesPlayed: 4, gamesWon: 4, guessDistribution: [0, 1, 2, 0, 0, 1] },
+      },
+    });
+    const asset = mockAsset();
+
+    await request(makeApp()).post("/api/wordquest/guess").query(baseCreds).send({ guess: "crane" });
+
+    // 5 words in 2 + 3 + 3 + 6 + 1 = 15 guesses
+    expect(asset.updateDataObject).toHaveBeenCalledWith({ "leaderboard.p1": "Ann|5|15" }, {});
+  });
+
   test("POST /wordquest/guess grants Daily Devotion when today is the third day this week with a finished game", async () => {
     const { getGameBadgeItems } = jest.mocked(require("@utils/index.js"));
     getGameBadgeItems.mockResolvedValueOnce([DAILY_DEVOTION_ITEM]);

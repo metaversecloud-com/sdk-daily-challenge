@@ -7,5 +7,4 @@ export * from "./WordHuntBadges.js";
 export * from "./WordHuntTabs.js";
 export * from "./WordHuntWordOfTheDayPanel.js";
 export * from "./WordHuntAdmin.js";
-export * from "./WordHuntAdminStats.js";
 export * from "./WordHuntGoldenStatus.js";
